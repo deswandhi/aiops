@@ -9,8 +9,9 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "AIOps Observability Portal",
+  title: "Sahabat Ops | Indosat Business",
   description: "Advanced predictive capacity planning, multivariate anomaly detection, automated root-cause analysis, and natural-language telemetry querying.",
+  icons: { icon: "/indosat-logogram.png" },
 };
 
 export default function RootLayout({

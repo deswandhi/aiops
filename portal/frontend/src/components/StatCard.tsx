@@ -28,12 +28,12 @@ export default function StatCard({ label, value, subText, color = 'default' }: S
   };
 
   return (
-    <div className="glass-panel p-5 hover:border-border-medium hover:shadow-md transition-all duration-150 flex flex-col justify-between select-none">
+    <div className="glass-panel min-h-[148px] p-6 hover:border-border-medium hover:shadow-md transition-all duration-150 flex flex-col justify-between select-none">
       <div>
-        <div className="text-[10px] font-bold text-text-tertiary tracking-wider uppercase mb-1">
+        <div className="text-[11px] font-extrabold text-text-secondary tracking-wider uppercase mb-3">
           {label}
         </div>
-        <div className={`font-sans text-3xl font-extrabold tracking-tight ${getColorClass()}`}>
+        <div className={`font-sans text-4xl font-extrabold tracking-tight leading-none ${getColorClass()}`}>
           {value}
         </div>
       </div>

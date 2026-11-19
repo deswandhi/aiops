@@ -1,262 +1,282 @@
-"use client";
+import type { Metadata } from 'next';
+import {
+  Activity, ArrowRight, BellRing, BookOpen, Boxes, BrainCircuit, Building2, CheckCircle2, Cpu, Database,
+  GraduationCap, Headphones, Landmark, LifeBuoy, LineChart, Network, Radio, ScrollText, Search, Server,
+  ShieldCheck, ShoppingCart, Sparkles, Target, TrendingUp, Waypoints, Workflow, Wrench,
+} from 'lucide-react';
+import SiteHeader from '../components/landing/SiteHeader';
 
-import React, { useState, useEffect } from 'react';
-import Sidebar from '../components/Sidebar';
-import StatCard from '../components/StatCard';
-import MetricForecast from '../components/MetricForecast';
-import AnomalyDetector from '../components/AnomalyDetector';
-import LogPatterns from '../components/LogPatterns';
-import TraceShapes from '../components/TraceShapes';
-import DependencyGraph from '../components/DependencyGraph';
-import TelemetryCorrelation from '../components/TelemetryCorrelation';
-import IncidentSummarizer from '../components/IncidentSummarizer';
-import AIOpsChat from '../components/AIOpsChat';
-import IncidentRegistry from '../components/IncidentRegistry';
-import InfoOverlay from '../components/InfoOverlay';
-import { useHealthCheck } from '../hooks/useHealthCheck';
-import { PredictiveSummary } from '../types/otel';
-import { Info, HelpCircle, RefreshCw } from 'lucide-react';
+export const metadata: Metadata = {
+  title: 'Sahabat Ops | AIOps & Observability by Indosat Business',
+  description: 'Sahabat Ops unifies traces, logs, metrics and infrastructure signals, then applies AI to predict capacity, detect anomalies and find root cause faster.',
+};
 
-const apiBase = process.env.NEXT_PUBLIC_API_BASE || '/api';
+const pillars = [
+  {
+    icon: Activity, name: 'Observe', tagline: 'Every signal in one place',
+    text: 'Follow a request across services, search logs and explore metrics without switching tools.',
+    items: ['Service catalogue (APM)', 'Trace explorer with waterfall', 'Log and metrics explorers', 'Host infrastructure and synthetic checks'],
+  },
+  {
+    icon: BrainCircuit, name: 'AI Insights', tagline: 'Know before it breaks',
+    text: 'Machine learning models watch your telemetry and explain what changed and why.',
+    items: ['Capacity forecasting', 'Multivariate anomaly detection', 'Causal dependency graph', 'Ask questions in plain language'],
+  },
+  {
+    icon: BellRing, name: 'Respond', tagline: 'From alert to resolution',
+    text: 'Group related alerts into one incident, track it on a timeline and notify the right team.',
+    items: ['Monitors evaluated every minute', 'Alert convergence into incidents', 'Root cause analysis per incident', 'SLOs with error budgets'],
+  },
+  {
+    icon: ShieldCheck, name: 'Govern', tagline: 'Secure by default',
+    text: 'Keep sensitive data out of your telemetry and control who can see and change what.',
+    items: ['Sensitive data scanning and masking', 'Admin and viewer roles', 'Full audit trail', 'Data volume and retention view'],
+  },
+];
 
-export default function Home() {
-  const [currentPage, setCurrentPage] = useState<string>('predictive');
-  const [infoModuleId, setInfoModuleId] = useState<string | null>(null);
-  const [summary, setSummary] = useState<PredictiveSummary | null>(null);
-  const [summaryLoading, setSummaryLoading] = useState<boolean>(false);
-  
-  const health = useHealthCheck(apiBase);
+const modules = [
+  { icon: Boxes, label: 'APM' }, { icon: Waypoints, label: 'Traces' }, { icon: ScrollText, label: 'Logs' },
+  { icon: LineChart, label: 'Metrics' }, { icon: Server, label: 'Infrastructure' }, { icon: Network, label: 'Synthetics' },
+  { icon: TrendingUp, label: 'Predictive' }, { icon: Search, label: 'Detective' }, { icon: Sparkles, label: 'AIOps Chat' },
+  { icon: Target, label: 'SLOs' }, { icon: Radio, label: 'Events' }, { icon: Database, label: 'Data Usage' },
+];
 
-  const fetchSummary = async () => {
-    setSummaryLoading(true);
-    try {
-      const res = await fetch(`${apiBase}/predictive/summary`);
-      const data = await res.json();
-      setSummary(data);
-    } catch (err) {
-      console.error("Error loading predictive summary:", err);
-    } finally {
-      setSummaryLoading(false);
-    }
-  };
+const steps = [
+  { icon: Cpu, title: 'Collect', text: 'Services send traces, logs and metrics through OpenTelemetry. No vendor lock-in.' },
+  { icon: Workflow, title: 'Correlate', text: 'Signals are linked by service, trace and time so every view tells the same story.' },
+  { icon: TrendingUp, title: 'Predict', text: 'Forecasts and anomaly models flag risk before your customers notice.' },
+  { icon: CheckCircle2, title: 'Resolve', text: 'Incidents arrive with context, likely root cause and a clear timeline.' },
+];
 
-  useEffect(() => {
-    fetchSummary();
-  }, []);
+const solutions = [
+  { icon: Radio, title: 'Telco & network operations', text: 'Watch service health across regions and spot capacity pressure before peak hours.' },
+  { icon: ShoppingCart, title: 'Digital commerce', text: 'Trace every checkout from order to payment and catch slowdowns as they start.' },
+  { icon: Landmark, title: 'Financial services', text: 'Meet strict SLOs with error budgets, audit trails and masking of sensitive fields.' },
+  { icon: Building2, title: 'Enterprise IT', text: 'Give operations, development and management one shared view of every service.' },
+];
 
-  useEffect(() => {
-    if (currentPage === 'predictive') {
-      fetchSummary();
-    }
-  }, [currentPage]);
+const services = [
+  { icon: Wrench, title: 'Onboarding & instrumentation', text: 'Our engineers connect your applications and infrastructure, and set up OpenTelemetry for you.' },
+  { icon: Target, title: 'SLO & dashboard design', text: 'We work with your team to define the objectives, monitors and views that matter to your business.' },
+  { icon: Headphones, title: 'Managed operations', text: 'Let Indosat Business monitor your services and escalate incidents with full context.' },
+  { icon: GraduationCap, title: 'Training & enablement', text: 'Hands-on sessions so your team can investigate, tune alerts and use AI insights with confidence.' },
+];
 
-  const renderActiveTab = () => {
-    switch (currentPage) {
-      case 'predictive':
-        return (
-          <div className="space-y-6">
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <StatCard
-                label="System Load (1m avg)"
-                value={summary?.load?.load1 !== undefined ? summary.load.load1.toFixed(2) : '—'}
-                subText={summaryLoading ? "Refreshing..." : "Calculated from node_load1"}
-                color={summary?.load?.load1 && summary.load.load1 > 4 ? 'amber' : 'default'}
-              />
-              <StatCard
-                label="Available Memory"
-                value={summary?.memory?.used_pct !== undefined ? `${(100 - summary.memory.used_pct).toFixed(1)}%` : '—'}
-                subText={summaryLoading ? "Refreshing..." : `${summary?.memory?.used_pct !== undefined ? summary.memory.used_pct.toFixed(1) : '—'}% utilized`}
-                color={summary?.memory?.used_pct && summary.memory.used_pct > 85 ? 'red' : 'teal'}
-              />
-              <StatCard
-                label="Inbound Order Volume"
-                value={summary?.orders?.last_hour !== undefined ? `${summary.orders.last_hour} /hr` : '—'}
-                subText={summary?.orders?.change_pct !== undefined 
-                  ? `${summary.orders.change_pct >= 0 ? '+' : ''}${summary.orders.change_pct.toFixed(1)}% compared to prev hour`
-                  : "Compared to last hour"
-                }
-                color={summary?.orders?.change_pct !== undefined && summary.orders.change_pct < -5 ? 'magenta' : 'green'}
-              />
-            </div>
+const resources = [
+  { icon: BookOpen, title: 'Platform documentation', text: 'Architecture, topology, design and operating guidance.', href: '/docs/', cta: 'Read the docs' },
+  { icon: LifeBuoy, title: 'Customer portal', text: 'Sign in to your workspace to see live telemetry and incidents.', href: '/login', cta: 'Go to portal' },
+  { icon: Headphones, title: 'Talk to an expert', text: 'Plan a walkthrough of Sahabat Ops with your own use cases.', href: '#contact', cta: 'Contact us' },
+];
 
-            {/* Prophet Analytics Rows */}
-            <div className="space-y-6">
-              <MetricForecast
-                type="memory"
-                title="Memory Availability Forecast"
-                apiBase={apiBase}
-                color="#24BCAD" // Indosat Teal
-                yAxisLabel="Free Memory (GB)"
-                placeholderText="Click 'Run forecast' to generate 24-hour memory depletion prediction"
-                onShowInfo={setInfoModuleId}
-              />
-              <MetricForecast
-                type="cpu"
-                title="CPU Utilization Forecast"
-                apiBase={apiBase}
-                color="#FFCA09" // Indosat Yellow
-                yAxisLabel="CPU Utilization (%)"
-                placeholderText="Click 'Run forecast' to calculate CPU saturation baseline & forecast"
-                onShowInfo={setInfoModuleId}
-              />
-              <MetricForecast
-                type="traffic"
-                title="Order Traffic Forecast"
-                apiBase={apiBase}
-                color="#EB008C" // Indosat Magenta
-                yAxisLabel="Inbound Transactions (Orders / 5m)"
-                placeholderText="Click 'Run forecast' to predict transactional volume limits"
-                onShowInfo={setInfoModuleId}
-              />
-            </div>
-          </div>
-        );
+const bars = [38, 52, 44, 61, 48, 70, 56, 66, 82, 64, 58, 74];
 
-      case 'detective':
-        return (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 gap-6">
-              <AnomalyDetector 
-                apiBase={apiBase} 
-                onShowInfo={setInfoModuleId} 
-              />
-              <LogPatterns 
-                apiBase={apiBase} 
-                onShowInfo={setInfoModuleId} 
-              />
-              <TraceShapes 
-                apiBase={apiBase} 
-                onShowInfo={setInfoModuleId} 
-              />
-            </div>
-          </div>
-        );
-
-      case 'diagnostic':
-        return (
-          <div className="space-y-6">
-            {/* Dependency Graph Component */}
-            <DependencyGraph 
-              apiBase={apiBase} 
-              onShowInfo={setInfoModuleId} 
-            />
-
-            {/* Cross-Telemetry and Summarization */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              <TelemetryCorrelation 
-                apiBase={apiBase} 
-                onShowInfo={setInfoModuleId} 
-              />
-              <IncidentSummarizer 
-                apiBase={apiBase} 
-                onShowInfo={setInfoModuleId} 
-              />
-            </div>
-          </div>
-        );
-
-      case 'chatbot':
-        return (
-          <div className="space-y-6">
-            <div className="glass-panel p-6 bg-surface-card select-none">
-              <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-base font-extrabold text-text-primary">Natural Language ClickHouse Terminal</h2>
-                  <span className="bg-status-ok-bg text-indosat-teal px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider">
-                    Powered by Gemini 2.5 Flash
-                  </span>
-                </div>
-                <button
-                  onClick={() => setInfoModuleId('chatbot')}
-                  className="w-6 h-6 rounded-full border border-border-medium bg-surface-card hover:bg-indosat-teal hover:border-indosat-teal hover:text-white flex items-center justify-center cursor-pointer transition-all"
-                  title="How this works"
-                >
-                  <HelpCircle className="w-3.5 h-3.5" />
-                </button>
-              </div>
-              <p className="text-xs font-semibold text-text-secondary mb-6 leading-relaxed">
-                Translate natural language statements into high-efficiency ClickHouse SQL commands. Query spans, system resources, and metrics directly without writing raw database queries.
-              </p>
-              
-              <AIOpsChat apiBase={apiBase} />
-            </div>
-          </div>
-        );
-
-      case 'incidents':
-        return (
-          <IncidentRegistry apiBase={apiBase} />
-        );
-
-      default:
-        return (
-          <div className="flex items-center justify-center py-20 text-text-tertiary">
-            Tab not implemented.
-          </div>
-        );
-    }
-  };
-
-  const getPageHeaderTitle = () => {
-    switch (currentPage) {
-      case 'predictive': return 'Predictive Capacity Analytics';
-      case 'detective': return 'Detective Anomaly Finder';
-      case 'diagnostic': return 'Diagnostic Root-Cause Agent';
-      case 'chatbot': return 'AIOps Conversational Terminal';
-      case 'incidents': return 'System Incident Registry';
-      default: return 'AIOps Dashboard';
-    }
-  };
-
+function SectionHeading({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
   return (
-    <div className="flex h-screen bg-bg-main font-sans antialiased overflow-hidden">
-      {/* Dynamic Navigation Sidebar */}
-      <Sidebar 
-        currentPage={currentPage} 
-        onPageChange={setCurrentPage} 
-        health={health} 
-      />
+    <div className="site-section-heading">
+      <p className="site-eyebrow"><span />{eyebrow}</p>
+      <h2>{title}</h2>
+      <p>{text}</p>
+    </div>
+  );
+}
 
-      {/* Main Panel Area */}
-      <div className="flex-1 flex flex-col h-full overflow-hidden">
-        {/* Top Navbar */}
-        <header className="h-[74px] border-b border-border-subtle bg-surface-card px-8 flex items-center justify-between flex-shrink-0 select-none">
-          <div className="flex items-center gap-3">
-            <h1 className="font-sans text-lg font-extrabold tracking-tight text-text-primary">
-              {getPageHeaderTitle()}
-            </h1>
-          </div>
+export default function LandingPage() {
+  return (
+    <div className="site">
+      <SiteHeader />
 
-          <div className="flex items-center gap-4">
-            {currentPage === 'predictive' && (
-              <button
-                onClick={fetchSummary}
-                disabled={summaryLoading}
-                className="p-2 rounded-lg bg-surface-hover hover:bg-border-subtle text-text-secondary hover:text-text-primary transition-all disabled:opacity-50 flex items-center gap-1.5 cursor-pointer text-xs font-bold"
-                title="Refresh stats"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${summaryLoading ? 'animate-spin' : ''}`} />
-                <span>Refresh stats</span>
-              </button>
-            )}
-            <div className="text-xs font-bold text-text-tertiary">
-              Indosat Ooredoo Hutchison
+      <main>
+        {/* Hero */}
+        <section id="home" className="site-hero">
+          <div className="site-container site-hero-grid">
+            <div className="site-hero-copy">
+              <p className="site-badge"><Sparkles size={14} aria-hidden="true" /> AIOps & Observability Platform</p>
+              <h1>See every signal.<br /><mark>Fix issues first.</mark></h1>
+              <p className="site-lead">
+                Sahabat Ops brings traces, logs, metrics and infrastructure together in one workspace,
+                then uses AI to forecast capacity, detect anomalies and point to the root cause.
+              </p>
+              <div className="site-hero-actions">
+                <a href="/login" className="site-btn site-btn-dark site-btn-lg">Sign in to portal <ArrowRight size={18} aria-hidden="true" /></a>
+                <a href="#product" className="site-btn site-btn-outline site-btn-lg">Explore the platform</a>
+              </div>
+              <ul className="site-hero-points">
+                <li><CheckCircle2 size={16} aria-hidden="true" /> Built on OpenTelemetry</li>
+                <li><CheckCircle2 size={16} aria-hidden="true" /> AI-assisted root cause</li>
+                <li><CheckCircle2 size={16} aria-hidden="true" /> Role-based access</li>
+              </ul>
+            </div>
+
+            {/* Illustrative product preview */}
+            <div className="site-preview" aria-label="Illustration of the Sahabat Ops command center" role="img">
+              <div className="site-preview-bar"><i /><i /><i /><span>Command Center</span></div>
+              <div className="site-preview-body">
+                <div className="site-preview-stats">
+                  <div><small>Services healthy</small><strong>Online</strong><em className="ok">● All clear</em></div>
+                  <div><small>Anomalies</small><strong>Detected</strong><em className="warn">● Under review</em></div>
+                  <div><small>SLO budget</small><strong>On track</strong><em className="ok">● Within target</em></div>
+                </div>
+                <div className="site-preview-chart">
+                  <div className="site-preview-chart-head"><span>Request rate · forecast</span><span className="site-preview-pill">AI</span></div>
+                  <div className="site-preview-bars">
+                    {bars.map((h, i) => <span key={i} style={{ height: `${h}%` }} className={i >= 9 ? 'is-forecast' : ''} />)}
+                  </div>
+                </div>
+                <div className="site-preview-insight">
+                  <Sparkles size={16} aria-hidden="true" />
+                  <p><strong>Likely root cause</strong> Latency in payment-service follows a spike in database wait time.</p>
+                </div>
+              </div>
             </div>
           </div>
-        </header>
+        </section>
 
-        {/* Tab Canvas (Scrollable) */}
-        <main className="flex-1 overflow-y-auto p-8 max-w-[1600px] w-full mx-auto">
-          {renderActiveTab()}
-        </main>
-      </div>
+        {/* Technology strip */}
+        <section className="site-strip" aria-label="Open standards">
+          <div className="site-container">
+            <p>Built on open standards you already trust</p>
+            <ul><li>OpenTelemetry</li><li>ClickHouse</li><li>Prometheus</li><li>Grafana</li><li>Tempo</li><li>Loki</li></ul>
+          </div>
+        </section>
 
-      {/* Shared Info Educational Overlay Modal */}
-      <InfoOverlay 
-        moduleId={infoModuleId} 
-        onClose={() => setInfoModuleId(null)} 
-      />
+        {/* Product */}
+        <section id="product" className="site-section">
+          <div className="site-container">
+            <SectionHeading eyebrow="PRODUCT" title="One platform for the full operations lifecycle"
+              text="Four connected capabilities that take your team from raw telemetry to a resolved incident." />
+            <div className="site-pillars">
+              {pillars.map(({ icon: Icon, name, tagline, text, items }) => (
+                <article key={name} className="site-card site-pillar">
+                  <div className="site-icon"><Icon size={22} aria-hidden="true" /></div>
+                  <p className="site-pillar-tag">{tagline}</p>
+                  <h3>{name}</h3>
+                  <p>{text}</p>
+                  <ul>{items.map(item => <li key={item}><CheckCircle2 size={15} aria-hidden="true" />{item}</li>)}</ul>
+                </article>
+              ))}
+            </div>
+
+            <div className="site-modules">
+              <p>Modules included in every workspace</p>
+              <ul>{modules.map(({ icon: Icon, label }) => <li key={label}><Icon size={16} aria-hidden="true" />{label}</li>)}</ul>
+            </div>
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how-it-works" className="site-section site-section-dark">
+          <div className="site-container">
+            <SectionHeading eyebrow="HOW IT WORKS" title="From signal to solution in four steps"
+              text="Sahabat Ops follows the way your engineers already think about a problem." />
+            <ol className="site-steps">
+              {steps.map(({ icon: Icon, title, text }, i) => (
+                <li key={title}>
+                  <span className="site-step-num">0{i + 1}</span>
+                  <Icon size={26} aria-hidden="true" />
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Solutions */}
+        <section id="solutions" className="site-section">
+          <div className="site-container">
+            <SectionHeading eyebrow="SOLUTIONS" title="Made for teams that cannot afford downtime"
+              text="Whatever your industry, Sahabat Ops helps you protect the services your customers rely on." />
+            <div className="site-grid-4">
+              {solutions.map(({ icon: Icon, title, text }) => (
+                <article key={title} className="site-card">
+                  <div className="site-icon site-icon-soft"><Icon size={22} aria-hidden="true" /></div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Services */}
+        <section id="services" className="site-section site-section-tint">
+          <div className="site-container site-services">
+            <div>
+              <SectionHeading eyebrow="SERVICES" title="Expert help from Indosat Business"
+                text="Get value from day one. Our team can set up, tune and run the platform alongside you." />
+              <a href="#contact" className="site-btn site-btn-dark site-btn-lg">Talk to our team <ArrowRight size={18} aria-hidden="true" /></a>
+            </div>
+            <div className="site-services-list">
+              {services.map(({ icon: Icon, title, text }) => (
+                <article key={title} className="site-service">
+                  <div className="site-icon"><Icon size={20} aria-hidden="true" /></div>
+                  <div><h3>{title}</h3><p>{text}</p></div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Resources */}
+        <section id="resources" className="site-section">
+          <div className="site-container">
+            <SectionHeading eyebrow="RESOURCES" title="Everything you need to get started"
+              text="Documentation, your workspace, and people who can help." />
+            <div className="site-grid-3">
+              {resources.map(({ icon: Icon, title, text, href, cta }) => (
+                <a key={title} href={href} className="site-card site-resource">
+                  <div className="site-icon site-icon-soft"><Icon size={22} aria-hidden="true" /></div>
+                  <h3>{title}</h3>
+                  <p>{text}</p>
+                  <span>{cta} <ArrowRight size={16} aria-hidden="true" /></span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Contact / CTA */}
+        <section id="contact" className="site-section">
+          <div className="site-container">
+            <div className="site-cta">
+              <div>
+                <p className="site-eyebrow"><span />GET STARTED</p>
+                <h2>Ready to see Sahabat Ops in action?</h2>
+                <p>Contact your Indosat Business account manager to arrange a demo, or sign in if your team already has a workspace.</p>
+              </div>
+              <div className="site-cta-actions">
+                <a href="/login" className="site-btn site-btn-dark site-btn-lg">Sign in to portal <ArrowRight size={18} aria-hidden="true" /></a>
+                <a href="/docs/" className="site-btn site-btn-outline site-btn-lg">Read the documentation</a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer">
+        <div className="site-container site-footer-grid">
+          <div>
+            <img src="/indosat-business.png" alt="Indosat Business" width="2306" height="805" className="site-footer-logo" />
+            <p>Sahabat Ops is the AIOps and observability platform from Indosat Business.</p>
+          </div>
+          <div>
+            <h4>Product</h4>
+            <a href="#product">Platform</a><a href="#how-it-works">How it works</a><a href="#solutions">Solutions</a>
+          </div>
+          <div>
+            <h4>Company</h4>
+            <a href="#services">Services</a><a href="#contact">Contact</a>
+          </div>
+          <div>
+            <h4>Resources</h4>
+            <a href="/docs/">Documentation</a><a href="/login">Customer portal</a>
+          </div>
+        </div>
+        <div className="site-container site-footer-bottom">
+          <span>© {new Date().getFullYear()} Indosat Business. All rights reserved.</span>
+          <span>Authorized personnel only for portal access.</span>
+        </div>
+      </footer>
     </div>
   );
 }

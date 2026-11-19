@@ -166,22 +166,3 @@ export interface ChatResponse {
   executed?: boolean;
   row_count?: number;
 }
-
-// Incident Management Types
-export interface ActivityLog {
-  time: string;
-  dot: 'red' | 'amber' | 'blue' | 'green';
-  text: string;
-}
-
-export interface Incident {
-  id: string;
-  title: string;
-  service: string;
-  severity: 'critical' | 'high' | 'medium' | 'low';
-  status: 'all' | 'active' | 'investigating' | 'resolved';
-  opened: string;
-  assignee: string;
-  desc: string;
-  activity: ActivityLog[];
-}

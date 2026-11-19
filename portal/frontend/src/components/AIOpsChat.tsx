@@ -119,7 +119,7 @@ export default function AIOpsChat({ apiBase }: AIOpsChatProps) {
                     ? 'bg-indosat-teal text-white rounded-tr-none font-semibold'
                     : 'bg-surface-card border border-border-subtle text-text-primary rounded-tl-none font-medium'
                 }`}
-                dangerouslySetInnerHTML={{ __html: msg.content }}
+                {...(isUser ? { children: msg.content } : { dangerouslySetInnerHTML: { __html: msg.content } })}
               />
               {msg.executed && msg.row_count !== undefined && (
                 <div className="flex items-center gap-1 text-[10px] font-bold text-indosat-teal font-mono mt-0.5 select-none">
