@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops Engineering Notes</title>
+<meta name="description" content="Design decisions behind the portal's numbers, seeded defaults, findings and next steps.">
+<link rel="stylesheet" href="../assets/docs.css">
+<script src="model.js"></script>
+<script src="../assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Internal document 6 of 6</div>
+    <h1>Engineering notes</h1>
+    <p>The reasoning behind how the portal computes what it shows, the defaults it seeds, issues found while building it and their status, and suggested next steps. The public capability map is on <a href="../capabilities.html#alignment">Capabilities</a>.</p>
+  </div>
+
+  <section class="doc" id="decisions">
+    <h2>Design decisions behind the numbers</h2>
+    <p class="lead">Why the portal&#39;s error rates, counter rates and incidents can differ from a naive reading of the raw spans.</p>
+    <details class="acc"><summary>Request error semantics</summary><div class="acc-body"><p>In the demo services, failed checkouts are recorded on internal and client spans (<code>payment-gateway-call</code>, <code>process-payment</code>). The server spans (<code>POST /orders</code>, <code>POST /charge</code>) stay <code>OK</code>. A server-span-only error rate therefore reports 0% while about a fifth of orders fail. A request (server span) now counts as failed when any span of the same service in the same trace errored. APM, error-rate monitors, and availability SLOs all use this rule (<code>requests_rollup</code> in <code>routers/apm.py</code>).</p></div></details>
+    <details class="acc"><summary>Probe traffic</summary><div class="acc-body"><p>Prometheus scrapes and health checks are server spans, and some are named just <code>GET</code>. They are excluded from request metrics, trace search, and RCA by span name and by <code>http.target</code>.</p></div></details>
+    <details class="acc"><summary>Counter rates</summary><div class="acc-body"><p>Most demo counters report about once a minute, so max − min within one bucket is zero. Rates use the last value per series per bucket, differenced against the previous bucket, with counter resets handled (<code>counter_rate_sql</code>).</p></div></details>
+    <details class="acc"><summary>State store</summary><div class="acc-body"><p>Monitors, incidents, events, SLOs, synthetic checks, and the audit trail live in SQLite on the <code>aiops-data</code> volume. The portal never writes to ClickHouse, which is shared with the collector. This matches the existing single-worker design (sessions are also in-process).</p></div></details>
+    <details class="acc"><summary>Convergence key</summary><div class="acc-body"><p>Incidents are keyed by service (<code>service:&lt;name&gt;</code>, or <code>service:global</code> for monitors without one). A monitor that keeps firing does not add alerts. If someone resolves an incident while a monitor is still firing, the next evaluation opens a new incident.</p></div></details>
+  </section>
+
+  <section class="doc" id="defaults">
+    <h2>Defaults seeded on first start</h2>
+    <div class="card"><p>Six monitors (payment and order error rate, order and inventory p95, payment error-log burst, host load), three synthetic checks (the three <code>/health</code> endpoints), and three SLOs (checkout availability 99%, checkout latency under 1 s at 95%, payment availability 95%). With the demo's injected payment failures, the error-rate monitors and both availability SLOs will report problems. This is the intended demonstration of the alerting path.</p></div>
+  </section>
+
+  <section class="doc" id="findings">
+    <h2>Findings and their status</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Finding</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Live ClickHouse tables have a <b>3-day TTL</b>, while the collector config sets <code>ttl_days: 30</code>. The setting does not change existing tables, so SLO windows longer than 3 days have partial data (the SLO page shows coverage).</td><td><span class="tag t-partial">Open</span></td></tr>
+        <tr><td><code>payment-service</code> failed every Prometheus scrape because the histogram unit <code>"$"</code> produced an invalid metric name.</td><td><span class="tag t-ok">Fixed</span> image <code>payment-service:20261116-fixed</code> uses <code>"USD"</code></td></tr>
+        <tr><td><code>/api/diagnostic/correlate</code> and <code>/api/diagnostic/summarize</code> put the <code>service</code> value directly into SQL.</td><td><span class="tag t-ok">Fixed</span> parameterized</td></tr>
+        <tr><td>The chat page rendered user text and model output as raw HTML.</td><td><span class="tag t-ok">Fixed</span> escaped</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="next">
+    <h2>Suggested next steps</h2>
+    <div class="card"><ol>
+        <li>Per-user accounts with SSO (OIDC), replacing the two environment-defined accounts, then workspace scoping.</li>
+        <li>A query language or saved queries over the explorers, with the same read-only guard.</li>
+        <li>Browser RUM: the OpenTelemetry JS SDK sending to the existing collector, and a page for page loads and errors.</li>
+        <li>User-defined automation: run a script or call an ITSM API on incident events.</li>
+        <li>Move platform state to Postgres if the backend needs more than one worker.</li>
+    </ol></div>
+    <p class="sm">The wider roadmap is in <a href="guidance.html#roadmap">Guidance → Roadmap</a>.</p>
+  </section>
+
+  <section class="doc" id="history">
+    <h2>Change history (detailed)</h2>
+    <ol class="timeline">
+      <li><time>19 Nov 2026</time><h4 style="margin:2px 0">Homepage, docs split</h4><p>Frontend image <code>aiops-recovery/aiops-frontend:20261119-landing</code>: product homepage at <code>/</code>, portal at <code>/login</code>, nginx <code>$uri.html</code> routing. Docs split into public (<code>/docs/</code>) and internal (<code>/docs/internal/</code>, Caddy basic auth). The doubled-<code>$</code> bcrypt hash that blocked every docs login was removed.</p></li>
+      <li><time>16 Nov 2026</time><h4 style="margin:2px 0">Recovered on crm-ai-beta-jumper</h4><p>State, Grafana DB, telemetry volumes and credentials recovered from the previous VM. Host Caddy replaces the proxy container; portal and Grafana bound to <code>127.0.0.1:13001</code>/<code>13000</code>; nothing else published; <code>restart: unless-stopped</code> everywhere. Payment metric unit fixed. Decks produced. See <code>RECOVERY.md</code>.</p></li>
+      <li><time>9 Oct 2026</time><h4 style="margin:2px 0">HTTPS domains and docs</h4><p>Caddy in front of <code>aiops.iohtechco.com</code> and <code>grafana.aiops.iohtechco.com</code>; architecture, topology, HLD, LLD and guidance written.</p></li>
+      <li><time>Oct 2026</time><h4 style="margin:2px 0">TrueWatch-aligned platform</h4><p>Observe, Respond and Govern pages, SQLite platform store, evaluator, RBAC and audit added to the original AI views.</p></li>
+    </ol>
+  </section>
+
+  <div class="footer">← <a href="guidance.html">Operations guidance</a> · Back to <a href="index.html">Internal overview</a></div>
+</main>
+</div>
+</body>
+</html>

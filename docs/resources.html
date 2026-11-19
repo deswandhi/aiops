@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops Resources</title>
+<meta name="description" content="Presentation decks, links to every Sahabat Ops endpoint, a glossary and the change history of the platform.">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Public document 3 of 3</div>
+    <h1>Resources</h1>
+    <p>The sales deck, where to find Sahabat Ops, a glossary of the terms used in these pages, and the release history.</p>
+  </div>
+
+  <section class="doc" id="decks">
+    <h2>Sales deck</h2>
+    <p class="lead">Built from live captures of the portal on 16 Nov 2026. Figures on the slides are from that capture. A technical deck for architects is available in the internal documentation.</p>
+    <div class="card dl">
+      <div><div class="kicker">For customers and account managers</div><h3 style="margin:4px 0">Sales deck</h3><p class="sm" style="margin:0">20 slides: why now, a product tour with live screens, comparison, starting points by industry, engagement model and a two-week pilot offer. PowerPoint, 3.5 MB.</p></div>
+      <a class="btn" href="deck/Sahabat-Ops-Sales-Deck.pptx" download>Download .pptx</a>
+    </div>
+  </section>
+
+  <section class="doc" id="links">
+    <h2>Where to find Sahabat Ops</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>What</th><th>URL</th><th>Access</th></tr></thead>
+      <tbody>
+        <tr><td>Product homepage</td><td><a href="https://aiops.iohtechco.com/">aiops.iohtechco.com/</a></td><td>Public</td></tr>
+        <tr><td>Portal (workspace)</td><td><a href="https://aiops.iohtechco.com/login">aiops.iohtechco.com/login</a></td><td>Portal account (admin or viewer)</td></tr>
+        <tr><td>Portal API</td><td><code>https://aiops.iohtechco.com/api/…</code></td><td>Portal session; used by the portal itself and by release pipelines</td></tr>
+        <tr><td>Product documentation</td><td><a href="https://aiops.iohtechco.com/docs/">aiops.iohtechco.com/docs/</a></td><td>Public</td></tr>
+        <tr><td>Internal documentation</td><td><a href="internal/index.html">aiops.iohtechco.com/docs/internal/</a></td><td>Documentation sign-in (team only)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="glossary">
+    <h2>Glossary</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Term</th><th>Meaning here</th></tr></thead>
+      <tbody>
+        <tr><td>AIOps</td><td>Using statistics and machine learning on operations data to forecast load, find anomalies and explain incidents.</td></tr>
+        <tr><td>OpenTelemetry (OTel), OTLP</td><td>The open standard and wire protocol services use to send traces, metrics and logs. The only integration point of the platform.</td></tr>
+        <tr><td>Span, trace</td><td>A span is one timed operation; a trace is all spans of one request across services.</td></tr>
+        <tr><td>Server span</td><td>The span that represents a request a service received. The portal counts requests from server spans.</td></tr>
+        <tr><td>RED metrics</td><td>Rate, Errors, Duration: requests per minute, error rate and latency (p95) per service.</td></tr>
+        <tr><td>Monitor</td><td>A rule evaluated every 60 s (error rate, latency, log count, metric or synthetic) that can raise an alert.</td></tr>
+        <tr><td>Convergence</td><td>Joining all alerts on one service into a single open incident instead of one incident per alert.</td></tr>
+        <tr><td>RCA</td><td>Root cause analysis: evidence gathered by rules, optionally narrated by Gemini.</td></tr>
+        <tr><td>SLO, error budget, burn rate</td><td>A target such as 99% availability; the budget is the failure the target allows; burn rate is how fast that budget is being used.</td></tr>
+        <tr><td>Synthetic check</td><td>An HTTP request the backend sends on a schedule to test that an endpoint answers.</td></tr>
+        <tr><td>Masking</td><td>Replacing sensitive values (email, card, NIK, phone, tokens, IP) before they are shown or sent to an LLM.</td></tr>
+        <tr><td>TTL</td><td>Time to live: how long ClickHouse keeps a row before deleting it (3 days on the live tables).</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="changes">
+    <h2>Release history</h2>
+    <ol class="timeline">
+      <li><time>19 Nov 2026</time><h4 style="margin:2px 0">Product homepage and documentation</h4><p>A public product homepage at <a href="https://aiops.iohtechco.com/">aiops.iohtechco.com</a>, with the portal at <code>/login</code>. Documentation split into public product pages and internal team pages.</p></li>
+      <li><time>16 Nov 2026</time><h4 style="margin:2px 0">Platform move and hardening</h4><p>The platform moved to new infrastructure with all its data, with tighter network exposure and automatic restarts. Sales and technical decks released.</p></li>
+      <li><time>Oct 2026</time><h4 style="margin:2px 0">Full operations lifecycle</h4><p>Observe, Respond and Govern capabilities added to the AI insights: APM, explorers, monitors, incidents, SLOs, events, synthetic checks, masking, roles and audit. Served over HTTPS.</p></li>
+    </ol>
+  </section>
+
+  <div class="footer">← <a href="user-guide.html">User guide</a> · Back to <a href="index.html">Overview</a></div>
+</main>
+</div>
+</body>
+</html>

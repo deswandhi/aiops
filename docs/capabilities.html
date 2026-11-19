@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops Capabilities</title>
+<meta name="description" content="Product tour of the Sahabat Ops portal and how each TrueWatch capability maps to what is built, partial or missing.">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Public document 1 of 3</div>
+    <h1>Capabilities</h1>
+    <p>What the product does, shown with real screens from the live portal, and a map of each TrueWatch capability to what is <b>done</b>, <b>partial</b> or still a <b>gap</b>. How each feature is built is in the <a href="internal/index.html">internal documentation</a> (sign-in required).</p>
+    <div class="meta">
+      <span class="pill">Screens captured <b>16 Nov 2026</b></span>
+      <span class="pill">Done <b>11</b></span>
+      <span class="pill">Partial <b>4</b></span>
+      <span class="pill">Gap <b>7</b></span>
+    </div>
+  </div>
+
+  <section class="doc" id="tour">
+    <h2>Product tour</h2>
+    <p class="lead">The portal has 17 pages in five groups. Click a screen to open it at full size. Numbers on the screens come from the demo workload, which injects payment failures on purpose.</p>
+    <div class="shots">
+      <figure class="shot"><a href="assets/screens/overview.jpg" target="_blank" rel="noopener"><img src="assets/screens/overview.jpg" alt="Command Center screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Command Center <span class="tag t-neutral">Overview</span></b>Service health, active incidents, SLOs and recent events on one screen.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/trace-detail.jpg" target="_blank" rel="noopener"><img src="assets/screens/trace-detail.jpg" alt="Trace detail screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Trace detail <span class="tag t-neutral">Observe</span></b>Waterfall of every span in a request, with errors and timings.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/logs.jpg" target="_blank" rel="noopener"><img src="assets/screens/logs.jpg" alt="Log explorer screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Log explorer <span class="tag t-neutral">Observe</span></b>Facets, histogram and masked log lines filtered by service and severity.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/metrics-chart.jpg" target="_blank" rel="noopener"><img src="assets/screens/metrics-chart.jpg" alt="Metrics explorer screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Metrics explorer <span class="tag t-neutral">Observe</span></b>Any metric series, with counter rates handled correctly.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/detective-run.jpg" target="_blank" rel="noopener"><img src="assets/screens/detective-run.jpg" alt="Detective screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Detective <span class="tag t-neutral">AI Insights</span></b>Multivariate anomaly detection and log pattern mining.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/diagnostic-graph.jpg" target="_blank" rel="noopener"><img src="assets/screens/diagnostic-graph.jpg" alt="Diagnostic screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Diagnostic <span class="tag t-neutral">AI Insights</span></b>Causal dependency graph and telemetry correlation.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/chat-answer.jpg" target="_blank" rel="noopener"><img src="assets/screens/chat-answer.jpg" alt="AIOps Chat screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>AIOps Chat <span class="tag t-neutral">AI Insights</span></b>Ask a question in plain language; it runs a guarded, read-only query.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/incident-rca.jpg" target="_blank" rel="noopener"><img src="assets/screens/incident-rca.jpg" alt="Incident and RCA screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Incident and RCA <span class="tag t-neutral">Respond</span></b>Incident timeline with rule-based evidence narrated by Gemini.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/monitors.jpg" target="_blank" rel="noopener"><img src="assets/screens/monitors.jpg" alt="Monitors screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Monitors <span class="tag t-neutral">Respond</span></b>Error rate, latency, log, metric and synthetic monitors evaluated every 60 s.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/slos.jpg" target="_blank" rel="noopener"><img src="assets/screens/slos.jpg" alt="SLOs screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>SLOs <span class="tag t-neutral">Respond</span></b>Availability and latency objectives with error budget and burn rate.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/security.jpg" target="_blank" rel="noopener"><img src="assets/screens/security.jpg" alt="Security screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Security <span class="tag t-neutral">Govern</span></b>Sensitive data scanner, masking, roles and the audit trail.</figcaption></figure>
+      <figure class="shot"><a href="assets/screens/usage.jpg" target="_blank" rel="noopener"><img src="assets/screens/usage.jpg" alt="Data usage screen of the Sahabat Ops portal" width="1400" height="798" loading="lazy"></a><figcaption><b>Data usage <span class="tag t-neutral">Govern</span></b>Storage, compression, retention and ingestion by service and signal.</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="doc" id="public">
+    <h2>Public pages and sign-in</h2>
+    <div class="grid two">
+      <div class="card"><div class="kicker">aiops.iohtechco.com/</div><h3>Product homepage</h3><p>Public page that describes the product. The top menu has Home, Product, Solutions, Services, Resources and Contact, and every section links to sign-in. It makes no API calls and shows no telemetry.</p></div>
+      <div class="card"><div class="kicker">aiops.iohtechco.com/login</div><h3>Portal</h3><p>Shows the sign-in form until a session exists, then the workspace. Signed-in users who open <code>/login</code> go straight to the dashboard. The logo and the “Back to home” link return to the homepage.</p></div>
+    </div>
+  </section>
+
+  <section class="doc" id="alignment">
+    <h2>TrueWatch capability alignment</h2>
+    <p class="lead">Maps the capabilities in the TrueWatch Observability deck to the portal. <b>Done</b> means implemented and tested against the live demo data; <b>Partial</b> covers the core with known limits; <b>Gap</b> is not implemented.</p>
+    <div class="filterbar" data-filter-table="#capTable" data-chip-col="1">
+      <input type="search" placeholder="Filter capabilities…" aria-label="Filter capabilities">
+      <button class="chip" data-v="done" type="button">Done</button>
+      <button class="chip" data-v="partial" type="button">Partial</button>
+      <button class="chip" data-v="gap" type="button">Gap</button>
+      <span class="count"></span>
+    </div>
+    <div class="table-wrap"><table id="capTable">
+      <thead><tr><th>TrueWatch capability (deck page)</th><th>Status</th><th>What exists now</th><th>Where in the portal</th></tr></thead>
+      <tbody>
+        <tr><td>Unified telemetry: logs, metrics, traces (p.4)</td><td><span class="tag t-ok">Done</span></td><td>log, trace, and metric explorers with cross-links</td><td>Observe → Traces / Logs / Metrics</td></tr>
+        <tr><td>Application Performance Monitoring (p.5)</td><td><span class="tag t-ok">Done</span></td><td>service catalogue with RED metrics, per-service latency, operations, dependencies, recent errors</td><td>Observe → Services (APM)</td></tr>
+        <tr><td>Infra, container, network monitoring (p.5)</td><td><span class="tag t-partial">Partial</span></td><td>host CPU, memory, disk, load, network, disk IO from node-exporter. No container or network-device views</td><td>Observe → Infrastructure</td></tr>
+        <tr><td>Synthetic tests (p.4, p.5)</td><td><span class="tag t-ok">Done</span></td><td>(HTTP): scheduled checks, uptime, latency history, failure events, usable as monitor sources</td><td>Observe → Synthetics</td></tr>
+        <tr><td>Events (p.4)</td><td><span class="tag t-ok">Done</span></td><td>unified event stream (alerts, incidents, synthetics, notifications, deployments and changes) with an API for CI/CD</td><td>Respond → Events</td></tr>
+        <tr><td>Alerts, events, incident management (p.5)</td><td><span class="tag t-ok">Done</span></td><td>monitors (error rate, latency, log count, metric, synthetic), background evaluation, incident lifecycle, timeline, notes, assignment</td><td>Respond → Monitors / Incidents</td></tr>
+        <tr><td>Alert convergence / aggregation, Toby AI (p.4, p.5)</td><td><span class="tag t-ok">Done</span></td><td>alerts on one service converge into one incident, escalate severity, and auto-resolve when all recover</td><td>Respond → Incidents</td></tr>
+        <tr><td>AI-assisted RCA (p.4)</td><td><span class="tag t-ok">Done</span></td><td>per-incident RCA. Rule-based evidence (failing operations, error log patterns, deepest failing service in the call graph), narrated by Gemini when a key is set</td><td>Incident → Analyse</td></tr>
+        <tr><td>AI chatbot (p.5)</td><td><span class="tag t-ok">Done</span></td><td>now hardened: read-only execution and HTML-escaped output</td><td>AI Insights → AIOps Chat</td></tr>
+        <tr><td>Anomaly detection (p.4)</td><td><span class="tag t-neutral">Unchanged</span></td><td>—</td><td>AI Insights → Detective</td></tr>
+        <tr><td>SLO / change tracking (p.5)</td><td><span class="tag t-ok">Done</span></td><td>availability and latency SLOs with error budget, 1h burn rate, and hourly history. Changes recorded as events</td><td>Respond → SLOs / Events</td></tr>
+        <tr><td>Action &amp; automation, ITSM/ChatOps, Automata FaaS (p.4, p.5)</td><td><span class="tag t-partial">Partial</span></td><td>Slack-compatible webhooks on incident open, escalate, acknowledge, and resolve, set per monitor or globally. No user-defined functions</td><td>Monitor → Webhook URL</td></tr>
+        <tr><td>Data masking, sensitive data scanner (p.5)</td><td><span class="tag t-ok">Done</span></td><td>scanner for email, payment card (Luhn-checked), NIK, phone, tokens, JWT, and IP, plus masking in every explorer</td><td>Govern → Security</td></tr>
+        <tr><td>SIEM (p.4, p.5)</td><td><span class="tag t-gap">Gap</span></td><td>beyond the scanner and audit trail</td><td>—</td></tr>
+        <tr><td>RBAC, audit events (p.5, p.7)</td><td><span class="tag t-partial">Partial</span></td><td>admin and viewer roles (viewer is read-only, enforced server-side), audit trail of every change and login. No SSO or per-user accounts</td><td>Govern → Security</td></tr>
+        <tr><td>Governed access to telemetry (p.4)</td><td><span class="tag t-ok">Done</span></td><td>all new queries are parameterized and run with ClickHouse <code>readonly=1</code>, with time and row limits. LLM SQL is validated as a single SELECT</td><td>—</td></tr>
+        <tr><td>OpenAPI (p.5)</td><td><span class="tag t-neutral">Unchanged</span></td><td>all new endpoints appear in <code>/docs</code></td><td>—</td></tr>
+        <tr><td>Data-volume pricing, flexible retention (p.9)</td><td><span class="tag t-partial">Partial</span></td><td>storage, compression, retention per table, and ingestion by service and signal. Retention is changed by ClickHouse TTL, not from the UI</td><td>Govern → Data Usage</td></tr>
+        <tr><td>Unified query language (DQL) (p.5)</td><td><span class="tag t-gap">Gap</span></td><td>the explorers use structured filters; there is no query language</td><td>—</td></tr>
+        <tr><td>DataKit agent, 500+ integrations (p.4, p.8)</td><td><span class="tag t-gap">Gap</span></td><td>OpenTelemetry (OTLP) is the integration point; any OTel-instrumented service appears automatically</td><td>—</td></tr>
+        <tr><td>RUM, session replay, heatmaps (p.4, p.5)</td><td><span class="tag t-gap">Gap</span></td><td>—</td><td>—</td></tr>
+        <tr><td>Continuous profiling (p.5)</td><td><span class="tag t-gap">Gap</span></td><td>—</td><td>—</td></tr>
+        <tr><td>Cloud cost management (p.5, p.9)</td><td><span class="tag t-gap">Gap</span></td><td>—</td><td>—</td></tr>
+        <tr><td>Multi-tenant workspaces (p.5, p.7)</td><td><span class="tag t-gap">Gap</span></td><td>—</td><td>—</td></tr>
+        <tr><td>Dashboards / custom visualisation (p.5)</td><td><span class="tag t-neutral">Unchanged</span></td><td>Grafana remains the custom dashboard tool</td><td>—</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+
+
+
+
+  <div class="footer">← <a href="index.html">Overview</a> · Next: <a href="user-guide.html">User guide →</a></div>
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops Architecture</title>
+<meta name="description" content="System context, logical architecture, capability map, principles and decisions for the Sahabat Ops AIOps platform.">
+<link rel="stylesheet" href="../assets/docs.css">
+<script src="model.js"></script>
+<script src="../assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Internal document 1 of 6</div>
+    <h1>Architecture</h1>
+    <p>What the platform is for, what it is made of, how the parts relate, and the decisions that shape it. Details of wiring are in <a href="topology.html">Topology</a>; behaviour is in <a href="hld.html">HLD</a>.</p>
+  </div>
+
+  <section class="doc" id="purpose">
+    <h2>Purpose and scope</h2>
+    <div class="grid two">
+      <div class="card">
+        <div class="kicker">Goal</div>
+        <h3>An AIOps workspace on open telemetry</h3>
+        <p>Give operations teams one place to observe services, spot and predict problems with ML, respond to incidents, and govern telemetry data, using OpenTelemetry as the only integration point. It is the starting point for a generic AIOps platform modelled on the TrueWatch capability set.</p>
+      </div>
+      <div class="card">
+        <div class="kicker">Current scope</div>
+        <h3>A demo estate, production-shaped</h3>
+        <ul>
+          <li>Three FastAPI demo services with a load generator that injects slow queries and payment failures.</li>
+          <li>Single VM (shared with the CRM stack), Docker Compose, one network, TLS by the host Caddy.</li>
+          <li>Two accounts (admin, viewer) from environment variables.</li>
+          <li>The newer Observe/Respond/Govern pages discover services from data; the original AI pages still assume the demo names.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="context">
+    <h2>System context</h2>
+    <p class="lead">The platform sits between instrumented applications and the people who run them. Three external services are optional or replaceable.</p>
+    <div data-diagram="context"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>External party</th><th>Interaction</th><th>Required?</th></tr></thead>
+      <tbody>
+        <tr><td>Instrumented applications</td><td>Push OTLP (gRPC 4317 / HTTP 4318) to the collector</td><td>Yes — the source of all data</td></tr>
+        <tr><td>ClickHouse <code>otel</code> database</td><td>Collector writes (native 9000); backend reads (HTTP 8123)</td><td>Yes for the portal; Grafana works without it</td></tr>
+        <tr><td>Google Gemini</td><td>Chat NL→SQL, incident summary, RCA narration</td><td>Optional — rule-based RCA still works</td></tr>
+        <tr><td>Slack-compatible webhook</td><td>Incident opened / escalated / acknowledged / resolved</td><td>Optional</td></tr>
+        <tr><td>Let's Encrypt</td><td>Certificates for both domains, automatic renewal</td><td>Yes for HTTPS (deployment overlay)</td></tr>
+        <tr><td>CI/CD</td><td><code>POST /api/events</code> to record deployments</td><td>Optional</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="logical">
+    <h2>Logical architecture</h2>
+    <p class="lead">Six layers. Hover a box to see what it depends on; click it for technology, ports, config and source files.</p>
+    <div data-diagram="arch"></div>
+    <div class="grid">
+      <div class="card"><div class="kicker">Layer</div><h4>Edge & presentation</h4><p>Host Caddy (TLS, host routing) in front of two UIs: the Sahabat Ops portal (public product homepage at <code>/</code>, signed-in workspace at <code>/login</code>, nginx API proxy) and Grafana.</p></div>
+      <div class="card"><div class="kicker">Layer</div><h4>AIOps backend</h4><p>One FastAPI process: a security middleware, five groups of routers, a background evaluator, and shared libraries for guarded queries, LLM calls, state and masking.</p></div>
+      <div class="card"><div class="kicker">Layer</div><h4>Data</h4><p>ClickHouse is the telemetry warehouse (read-only to the portal). SQLite holds platform state. Tempo, Prometheus and Loki serve Grafana.</p></div>
+      <div class="card"><div class="kicker">Layer</div><h4>Collection</h4><p>The OTel Collector receives OTLP, scrapes node-exporter, and fans out every signal to both storage paths.</p></div>
+      <div class="card"><div class="kicker">Layer</div><h4>Workloads</h4><p>order → inventory (Redis) and payment, with Postgres. Auto-instrumented with the OTel Python SDK.</p></div>
+      <div class="card"><div class="kicker">Layer</div><h4>External</h4><p>Gemini for language tasks, a webhook for ChatOps, Let's Encrypt for certificates.</p></div>
+    </div>
+  </section>
+
+  <section class="doc" id="capabilities">
+    <h2>Capability map</h2>
+    <p class="lead">The portal's navigation mirrors the TrueWatch capability model. Filter by status.</p>
+    <div class="filterbar" data-filter-table="#capTable" data-chip-col="2">
+      <input type="search" placeholder="Search capabilities…" aria-label="Search capabilities">
+      <button class="chip" data-v="done" type="button">Done</button>
+      <button class="chip" data-v="partial" type="button">Partial</button>
+      <button class="chip" data-v="gap" type="button">Gap</button>
+      <span class="count"></span>
+    </div>
+    <div class="table-wrap"><table id="capTable">
+      <thead><tr><th>Group</th><th>Capability</th><th>Status</th><th>How it is delivered</th></tr></thead>
+      <tbody>
+        <tr><td>Observe</td><td>APM service catalogue</td><td><span class="tag t-ok">Done</span></td><td>RED metrics from server spans, per-service latency, operations, dependencies, recent errors</td></tr>
+        <tr><td>Observe</td><td>Trace / log / metric explorers</td><td><span class="tag t-ok">Done</span></td><td>Structured filters, trace waterfall, log facets and histogram, metric series with counter-rate handling; masked output</td></tr>
+        <tr><td>Observe</td><td>Infrastructure</td><td><span class="tag t-partial">Partial</span></td><td>Host CPU, memory, disk, load, network, disk IO from node-exporter; no container or network-device views</td></tr>
+        <tr><td>Observe</td><td>Synthetic tests</td><td><span class="tag t-ok">Done</span></td><td>Scheduled HTTP checks with status/body assertions, uptime, latency history; usable as monitor sources</td></tr>
+        <tr><td>AI Insights</td><td>Forecasting</td><td><span class="tag t-ok">Done</span></td><td>Prophet forecasts of memory, CPU and order traffic</td></tr>
+        <tr><td>AI Insights</td><td>Anomaly detection</td><td><span class="tag t-ok">Done</span></td><td>Isolation Forest over 5 metrics, Drain3 log patterns, trace-shape outliers</td></tr>
+        <tr><td>AI Insights</td><td>Causal graph & correlation</td><td><span class="tag t-ok">Done</span></td><td>Service graph with per-edge error rate and p95; telemetry correlation; Gemini summary</td></tr>
+        <tr><td>AI Insights</td><td>AIOps chat</td><td><span class="tag t-ok">Done</span></td><td>Gemini NL→SQL, validated single SELECT, read-only execution, escaped output</td></tr>
+        <tr><td>Respond</td><td>Monitors & alert convergence</td><td><span class="tag t-ok">Done</span></td><td>5 monitor kinds, 60 s evaluation, per-service convergence, escalation, auto-resolve</td></tr>
+        <tr><td>Respond</td><td>Incident management & RCA</td><td><span class="tag t-ok">Done</span></td><td>Lifecycle, assignee, notes, timeline; evidence-based RCA narrated by Gemini</td></tr>
+        <tr><td>Respond</td><td>SLOs</td><td><span class="tag t-ok">Done</span></td><td>Availability and latency SLIs, error budget, 1 h burn rate, hourly history</td></tr>
+        <tr><td>Respond</td><td>Events & change tracking</td><td><span class="tag t-ok">Done</span></td><td>Unified stream incl. CI/CD deployments via API</td></tr>
+        <tr><td>Respond</td><td>Automation / ITSM</td><td><span class="tag t-partial">Partial</span></td><td>Slack-compatible webhooks only; no user-defined functions or ITSM tickets</td></tr>
+        <tr><td>Govern</td><td>Sensitive-data scanning & masking</td><td><span class="tag t-ok">Done</span></td><td>7 rules (email, Luhn-checked card, NIK, phone, tokens, JWT, IPv4)</td></tr>
+        <tr><td>Govern</td><td>RBAC & audit</td><td><span class="tag t-partial">Partial</span></td><td>Admin + viewer roles, audit of every change and login; no SSO or per-user accounts</td></tr>
+        <tr><td>Govern</td><td>Data usage & retention</td><td><span class="tag t-partial">Partial</span></td><td>Rows, compression, TTL and ingestion per service/signal; TTL changed in ClickHouse, not the UI</td></tr>
+        <tr><td>Govern</td><td>SIEM</td><td><span class="tag t-gap">Gap</span></td><td>Beyond scanner and audit trail</td></tr>
+        <tr><td>Observe</td><td>RUM, session replay, profiling</td><td><span class="tag t-gap">Gap</span></td><td>Planned: OTel JS SDK to the existing collector</td></tr>
+        <tr><td>Platform</td><td>Query language, multi-tenancy, cost management</td><td><span class="tag t-gap">Gap</span></td><td>Explorers use structured filters; single workspace</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="principles">
+    <h2>Architecture principles</h2>
+    <div class="grid two">
+      <div class="card"><h4>OpenTelemetry is the only integration point</h4><p>Any OTLP source appears in the newer pages automatically. No vendor agents; DataKit-style integrations are out of scope.</p></div>
+      <div class="card"><h4>The portal never writes telemetry</h4><p>ClickHouse is shared with the collector. The portal reads with <code>readonly=1</code> and keeps its own state in SQLite.</p></div>
+      <div class="card"><h4>Guard every query, especially LLM ones</h4><p>Server-side parameter binding, time and row limits, and a single-SELECT validator in front of model-generated SQL.</p></div>
+      <div class="card"><h4>Evidence first, LLM second</h4><p>RCA is computed deterministically from traces and logs; Gemini only narrates it, and is optional.</p></div>
+      <div class="card"><h4>Same origin, server-side sessions</h4><p>nginx serves UI and API on one origin; HttpOnly SameSite=Strict cookie scoped to <code>/api</code>; origin check on writes.</p></div>
+      <div class="card"><h4>Keep the moving parts few</h4><p>One VM, one Compose project, one backend process. Accepted until load or availability needs say otherwise (see <a href="guidance.html#roadmap">roadmap</a>).</p></div>
+    </div>
+  </section>
+
+  <section class="doc" id="decisions">
+    <h2>Key decisions</h2>
+    <p class="lead">Lightweight decision records. Expand one to see context and consequences.</p>
+    <details class="acc"><summary>AD-01 · Dual telemetry storage: ClickHouse and the Grafana stack<span class="sub">Accepted</span></summary><div class="acc-body">
+      <p><b>Context.</b> Grafana's native stores (Tempo, Loki, Prometheus) are good for dashboards and drill-down; AIOps needs SQL joins across traces, logs and metrics.</p>
+      <p><b>Decision.</b> The collector writes every signal to both. The portal reads ClickHouse only; Grafana reads its own stores.</p>
+      <p><b>Consequences.</b> Double ingestion cost and two retention policies (ClickHouse 3 days live, Tempo 48 h, Prometheus 15 d default, Loki unbounded). Portal and Grafana can disagree briefly.</p></div></details>
+    <details class="acc"><summary>AD-02 · SQLite for platform state<span class="sub">Accepted, revisit at scale</span></summary><div class="acc-body">
+      <p><b>Context.</b> Monitors, incidents, SLOs, checks and audit need a transactional store; ClickHouse is shared and append-oriented.</p>
+      <p><b>Decision.</b> SQLite in WAL mode on the <code>aiops-data</code> volume, accessed through one process-wide lock.</p>
+      <p><b>Consequences.</b> No extra service to run; ties the backend to one process. Move to Postgres for multiple workers or HA.</p></div></details>
+    <details class="acc"><summary>AD-03 · In-memory sessions, env-defined accounts<span class="sub">Accepted for the demo</span></summary><div class="acc-body">
+      <p><b>Decision.</b> Two accounts from environment variables; sessions in a Python dict for 8 hours.</p>
+      <p><b>Consequences.</b> Restarting the backend signs everyone out; one worker only; no per-user identity in the audit trail beyond the shared account names. Next step: OIDC SSO.</p></div></details>
+    <details class="acc"><summary>AD-04 · A request fails if any span of that service in the trace failed<span class="sub">Accepted</span></summary><div class="acc-body">
+      <p><b>Context.</b> The demo services record payment failures on client/internal spans while server spans stay OK, so a server-span-only error rate reads 0% while ~20% of orders fail.</p>
+      <p><b>Decision.</b> <code>requests_rollup</code> groups by (trace, service). APM, error-rate monitors and availability SLOs all use it.</p></div></details>
+    <details class="acc"><summary>AD-05 · Converge alerts per service<span class="sub">Accepted</span></summary><div class="acc-body">
+      <p><b>Decision.</b> Fingerprint <code>service:&lt;name&gt;</code> (or <code>service:global</code>). All firing monitors for that service share one open incident, which escalates to the highest severity and auto-resolves when all members recover.</p>
+      <p><b>Consequences.</b> Less noise. Unrelated problems on one service share an incident. A manual resolve while a monitor still fires opens a new incident on the next tick.</p></div></details>
+    <details class="acc"><summary>AD-06 · Static-export frontend behind nginx<span class="sub">Accepted</span></summary><div class="acc-body">
+      <p><b>Decision.</b> Next.js <code>output: 'export'</code>; nginx serves files and proxies <code>/api/</code>. No Node runtime in production; single origin simplifies cookies and CSRF.</p></div></details>
+    <details class="acc"><summary>AD-07 · Reuse existing volumes and images on the host<span class="sub">Superseded by AD-08</span></summary><div class="acc-body">
+      <p><b>Decision.</b> <code>compose.deployment.yaml</code> mounts the original projects' volumes as external, uses prebuilt service and backend images, and points at the existing external ClickHouse.</p>
+      <p><b>Consequences.</b> Cut-over without data loss or long Prophet/CmdStan builds; backend code changes need an explicit image rebuild.</p></div></details>
+    <details class="acc"><summary>AD-08 · Recovered deployment behind the host Caddy<span class="sub">Accepted · 16 Nov 2026</span></summary><div class="acc-body">
+      <p><b>Context.</b> The stack moved to VM <code>crm-ai-beta-jumper</code>, which already runs a host Caddy for the CRM sites on 80/443.</p>
+      <p><b>Decision.</b> Run from <code>compose.recovered.json</code> with images pinned to <code>aiops-recovery/*</code> tags, no proxy container, the portal and Grafana bound to <code>127.0.0.1:13001</code> / <code>13000</code>, nothing else published, and <code>restart: unless-stopped</code> everywhere.</p>
+      <p><b>Consequences.</b> Much smaller exposure and automatic restart. Shipping a change means building a new tag and editing the resolved Compose file, which also holds secrets and is therefore kept out of git. A Caddyfile mistake affects every site on the VM.</p></div></details>
+    <details class="acc"><summary>AD-09 · Public homepage at the root, portal at /login<span class="sub">Accepted · 19 Nov 2026</span></summary><div class="acc-body">
+      <p><b>Decision.</b> The static export has a second route: <code>/</code> is a product homepage with no API calls; the existing workspace moved unchanged to <code>/login</code>. nginx serves <code>login.html</code> for <code>/login</code> and redirects <code>/login/</code>.</p>
+      <p><b>Consequences.</b> Visitors see what the product is before signing in. Old bookmarks to <code>/</code> now land on the homepage, one click from sign-in.</p></div></details>
+  </section>
+
+  <section class="doc" id="constraints">
+    <h2>Constraints and known limits</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Area</th><th>Constraint</th><th>Impact</th></tr></thead>
+      <tbody>
+        <tr><td>Availability</td><td>Single VM (8 vCPU, 31 GB RAM, 388 GB disk at 26% used), shared with the CRM stack, no replicas</td><td>Any host or Docker failure takes everything down</td></tr>
+        <tr><td>Scale</td><td>One backend worker (sessions + SQLite)</td><td>Heavy AI requests (Prophet fits) block other API work in the thread pool</td></tr>
+        <tr><td>Retention</td><td>ClickHouse tables were created with a 3-day TTL</td><td>SLO windows over 3 days have partial data; the SLO page shows coverage</td></tr>
+        <tr><td>Coupling</td><td>Predictive/Detective/Diagnostic assume demo metric and service names</td><td>They need rework before onboarding real workloads</td></tr>
+        <tr><td>Exposure</td><td>Only the host Caddy listens publicly; OTLP ingest is not published</td><td>Onboarding services from outside the VM needs a new, authenticated ingress; see <a href="topology.html#network">network topology</a></td></tr>
+        <tr><td>Data quality</td><td>Fixed 16 Nov 2026: payment-service metric unit changed from <code>$</code> to <code>USD</code></td><td>All Prometheus targets are up</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <div class="footer">Next: <a href="topology.html">Topology →</a></div>
+</main>
+</div>
+</body>
+</html>

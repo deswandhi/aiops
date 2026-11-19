@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops LLD</title>
+<meta name="description" content="Low-level design of the Sahabat Ops AIOps platform: code structure, request pipeline, API catalogue, schemas, algorithms and configuration.">
+<link rel="stylesheet" href="../assets/docs.css">
+<script src="model.js"></script>
+<script src="../assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Internal document 4 of 6</div>
+    <h1>Low-level design</h1>
+    <p>Code structure, the request pipeline, every API endpoint, both schemas, the algorithms behind monitors, SLOs, RCA, masking and the query guard, and the full configuration reference. The testers on this page run the same rules as the backend, in your browser.</p>
+  </div>
+
+  <section class="doc" id="code">
+    <h2>Code structure</h2>
+    <div class="tabs" id="codeTabs">
+      <div class="tabpanel" data-label="Backend (portal/backend)">
+        <div class="table-wrap"><table>
+          <thead><tr><th>File</th><th>Lines</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td><code>main.py</code></td><td>130</td><td>App, lifespan (store connect, seed, evaluator task), <code>protect_api</code> middleware, router mounting</td></tr>
+            <tr><td><code>config.py</code></td><td>42</td><td><code>Settings</code> (pydantic-settings, env + .env), cached by <code>get_settings()</code></td></tr>
+            <tr><td><code>auth.py</code></td><td>118</td><td>Login/logout/session, in-memory sessions, rate limit, origin check, login audit</td></tr>
+            <tr><td><code>db.py</code></td><td>296</td><td>ClickHouse client; guarded <code>ro_*</code> helpers, <code>validate_select</code>; legacy helpers and the LLM schema prompt</td></tr>
+            <tr><td><code>store.py</code></td><td>192</td><td>SQLite schema, connection, lock, <code>transaction()</code>, row decoding, <code>add_event</code></td></tr>
+            <tr><td><code>alerting.py</code></td><td>276</td><td>Monitor <code>measure</code>, <code>apply_result</code> convergence, <code>notify</code>, synthetic <code>run_check</code>, <code>tick</code>, defaults</td></tr>
+            <tr><td><code>masking.py</code></td><td>69</td><td>Detection rules, Luhn check, <code>find</code>, <code>mask</code>, <code>mask_map</code></td></tr>
+            <tr><td><code>routers/apm.py</code></td><td>139</td><td><code>TRAFFIC</code>/<code>NOT_PROBE</code> filters, <code>requests_rollup</code>, <code>counter_rate_sql</code>, service catalogue</td></tr>
+            <tr><td><code>routers/explorer.py</code></td><td>201</td><td>Logs, traces (search + detail), metric names and series</td></tr>
+            <tr><td><code>routers/infra.py</code></td><td>107</td><td>Host list and detail from node-exporter metrics</td></tr>
+            <tr><td><code>routers/monitors.py</code></td><td>345</td><td>Three routers: monitors, incidents (incl. RCA), events</td></tr>
+            <tr><td><code>routers/slos.py</code></td><td>114</td><td>SLO CRUD and evaluation</td></tr>
+            <tr><td><code>routers/synthetics.py</code></td><td>101</td><td>Check CRUD, stats, run-now</td></tr>
+            <tr><td><code>routers/security.py</code> / <code>usage.py</code></td><td>61 / 63</td><td>Scanner, rules, audit / storage and ingestion</td></tr>
+            <tr><td><code>routers/predictive.py</code></td><td>230</td><td>Prophet forecasts and summary cards</td></tr>
+            <tr><td><code>routers/detective.py</code></td><td>390</td><td>Isolation Forest, Drain3, trace shapes</td></tr>
+            <tr><td><code>routers/diagnostic.py</code></td><td>386</td><td>Causal graph, correlation, Gemini summary</td></tr>
+            <tr><td><code>routers/chatbot.py</code></td><td>249</td><td><code>call_gemini</code>, NL→SQL chat, suggestions</td></tr>
+            <tr><td><code>test_auth.py</code> / <code>test_platform.py</code></td><td>74 / 185</td><td>22 unit tests</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="tabpanel" data-label="Frontend (portal/frontend/src)">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Path</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td><code>app/page.tsx</code></td><td>Public product homepage (server component, no API calls); header in <code>components/landing/SiteHeader.tsx</code></td></tr>
+            <tr><td><code>app/login/page.tsx</code></td><td>Route <code>/login</code>: <code>&lt;AuthGate&gt;&lt;Dashboard/&gt;&lt;/AuthGate&gt;</code>; <code>currentPage</code> state drives which view renders; <code>navigate(page, params)</code> for cross-links</td></tr>
+            <tr><td><code>app/layout.tsx</code>, <code>globals.css</code></td><td>Shell, fonts, Tailwind theme tokens (Indosat teal/yellow)</td></tr>
+            <tr><td><code>components/AuthGate.tsx</code></td><td>Calls <code>/api/auth/session</code>; shows the login form on 401; logout</td></tr>
+            <tr><td><code>components/Sidebar.tsx</code></td><td>17 entries in groups Overview, Observe, AI Insights, Respond, Govern; mobile drawer</td></tr>
+            <tr><td><code>components/pages/*.tsx</code></td><td>Overview, Services, Traces, Logs, Metrics, Infrastructure, Synthetics, Monitors, Incidents, Events, Slos, Security, Usage</td></tr>
+            <tr><td><code>components/*.tsx</code></td><td>Original AI views: MetricForecast, AnomalyDetector, LogPatterns, TraceShapes, DependencyGraph, TelemetryCorrelation, IncidentSummarizer, AIOpsChat; StatCard, InfoOverlay</td></tr>
+            <tr><td><code>components/ui.tsx</code></td><td>Shared UI primitives</td></tr>
+            <tr><td><code>lib/api.ts</code></td><td><code>api()</code> fetch wrapper throwing <code>ApiError</code> with the server's <code>detail</code>; <code>useApi(path, deps, refreshMs)</code> hook; cached role lookup</td></tr>
+            <tr><td><code>hooks/useHealthCheck.ts</code></td><td>Polls <code>/api/health</code> for the header status</td></tr>
+            <tr><td><code>types/otel.ts</code></td><td>Response types</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+      <div class="tabpanel" data-label="Telemetry (observability/)">
+        <div class="table-wrap"><table>
+          <thead><tr><th>Path</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td><code>otel-collector/config.yaml</code></td><td>Receivers, processors, exporters, pipelines</td></tr>
+            <tr><td><code>grafana/{tempo,loki,prometheus}/…</code></td><td>Store configuration</td></tr>
+            <tr><td><code>grafana/provisioning/…</code></td><td>Datasources (with correlations) and the demo dashboard</td></tr>
+            <tr><td><code>{order,inventory,payment}-service/main.py</code></td><td>Instrumented FastAPI services</td></tr>
+            <tr><td><code>load-generator/main.py</code></td><td>Traffic patterns</td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="doc" id="pipeline">
+    <h2>Request pipeline</h2>
+    <p class="lead"><code>protect_api</code> in <code>main.py</code>, in order:</p>
+    <ol class="steps">
+      <li><b>Scope.</b> Only paths starting with <code>/api/</code>; <code>/api/auth/login</code>, <code>/session</code>, <code>/logout</code> are public.</li>
+      <li><b>Session.</b> <code>session_info()</code> reads the <code>aiops_session</code> cookie; unknown or expired → <b>401</b> “Please sign in to continue”. Expired entries are dropped.</li>
+      <li><b>Writes.</b> If the method is not GET/HEAD/OPTIONS: <code>check_origin()</code> requires <code>Origin</code> to be absent or equal to <code>http(s)://&lt;Host&gt;</code> → else <b>403</b>. Then a non-admin outside the three viewer POSTs → <b>403</b> “Your role is read-only”. 403s are audited.</li>
+      <li><b>Handler.</b> Router validation (pydantic) → <b>422</b> on bad input.</li>
+      <li><b>After.</b> <code>Cache-Control: no-store</code> on every API response; an audit row for every non-safe method except login (which audits itself, success or failure).</li>
+    </ol>
+  </section>
+
+  <section class="doc" id="api">
+    <h2>API catalogue</h2>
+    <p class="lead">All 54 endpoints. Role “any” means admin or viewer with a valid session.</p>
+    <div class="filterbar" data-filter-table="#apiTable" data-chip-col="0">
+      <input type="search" placeholder="Search path, purpose, parameter…" aria-label="Search API">
+      <button class="chip" data-v="auth" type="button">Auth</button>
+      <button class="chip" data-v="observe" type="button">Observe</button>
+      <button class="chip" data-v="ai" type="button">AI</button>
+      <button class="chip" data-v="respond" type="button">Respond</button>
+      <button class="chip" data-v="govern" type="button">Govern</button>
+      <span class="count"></span>
+    </div>
+    <div class="table-wrap"><table id="apiTable">
+      <thead><tr><th>Group</th><th>Method</th><th>Path</th><th>Role</th><th>Purpose · key parameters</th></tr></thead>
+      <tbody>
+        <tr><td>Auth</td><td><span class="tag t-post">POST</span></td><td><code>/api/auth/login</code></td><td>public</td><td><code>{username, password}</code> → sets cookie, returns role. 401 / 429 / 503</td></tr>
+        <tr><td>Auth</td><td><span class="tag t-get">GET</span></td><td><code>/api/auth/session</code></td><td>public</td><td>Current user and role, or 401</td></tr>
+        <tr><td>Auth</td><td><span class="tag t-post">POST</span></td><td><code>/api/auth/logout</code></td><td>public</td><td>Revokes the session</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/health</code></td><td>any</td><td>API and ClickHouse (<code>SELECT 1</code>) status</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/apm/services</code></td><td>any</td><td>RED per service · <code>minutes</code> 5–10080</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/apm/services/{service}</code></td><td>any</td><td>Series, operations, dependencies, recent errors</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/explorer/logs</code></td><td>any</td><td><code>minutes, service, severity, q, trace_id, limit≤1000</code>; masked; histogram + facets</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/explorer/traces</code></td><td>any</td><td>Root spans, one per trace · <code>minutes, service, status, operation, min_ms, limit≤500</code>; failed if any span errored</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/explorer/traces/{trace_id}</code></td><td>any</td><td>All spans for the waterfall, masked attributes, linked logs</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/explorer/metrics/names</code></td><td>any</td><td>Metric names by type · <code>q, minutes</code></td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/explorer/metrics/series</code></td><td>any</td><td><code>name, type=sum|gauge|histogram, agg=avg|max|min|sum|rate|p95, minutes, service, group_by_service</code></td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/infra/hosts</code></td><td>any</td><td>Hosts with latest CPU, memory, disk, load · <code>minutes</code> 5–1440</td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/api/infra/hosts/{host}</code></td><td>any</td><td>Host series incl. network and disk IO</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/synthetics</code></td><td>any</td><td>Checks with uptime/latency stats · <code>hours</code> ≤168</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/synthetics/{id}</code></td><td>any</td><td>One check with history</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/synthetics</code></td><td>admin</td><td><code>{name, url, method, expected_status, body_contains, timeout_seconds, interval_seconds≥30, service, enabled}</code></td></tr>
+        <tr><td>Respond</td><td><span class="tag t-put">PUT</span></td><td><code>/api/synthetics/{id}</code></td><td>admin</td><td>Replace a check</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-delete">DELETE</span></td><td><code>/api/synthetics/{id}</code></td><td>admin</td><td>Delete a check and its results</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/synthetics/{id}/run</code></td><td>admin</td><td>Run now</td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/predictive/memory</code></td><td>any</td><td>Prophet forecast · <code>hours_history=48, hours_ahead=24</code></td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/predictive/cpu</code></td><td>any</td><td>Prophet CPU forecast</td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/predictive/traffic</code></td><td>any</td><td>Prophet order-volume forecast</td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/predictive/summary</code></td><td>any</td><td>Load, memory, orders/hour cards (no model)</td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/detective/anomalies</code></td><td>any</td><td>Isolation Forest · <code>hours=6, contamination=0.05</code></td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/detective/log-patterns</code></td><td>any</td><td>Drain3 templates vs previous window · <code>hours=2, limit=500</code></td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/detective/trace-shapes</code></td><td>any</td><td>Shape fingerprints vs baseline · <code>hours=2, limit=500</code></td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/diagnostic/causal-graph</code></td><td>any</td><td>Service nodes/edges, error rate, p95, root-cause candidate · <code>hours=1</code></td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/diagnostic/correlate</code></td><td>any</td><td>Metrics, errors and logs aligned in time · <code>hours, service</code></td></tr>
+        <tr><td>AI</td><td><span class="tag t-post">POST</span></td><td><code>/api/diagnostic/summarize</code></td><td>any</td><td>Gemini incident summary for a window (viewer-allowed POST)</td></tr>
+        <tr><td>AI</td><td><span class="tag t-post">POST</span></td><td><code>/api/chatbot/chat</code></td><td>any</td><td><code>{message, history[]}</code> NL→SQL (viewer-allowed POST)</td></tr>
+        <tr><td>AI</td><td><span class="tag t-get">GET</span></td><td><code>/api/chatbot/suggestions</code></td><td>any</td><td>Example questions</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/monitors</code></td><td>any</td><td>All monitors with state and last value</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/monitors</code></td><td>admin</td><td><code>MonitorIn</code> (see <a href="#monitors">monitor kinds</a>)</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-put">PUT</span></td><td><code>/api/monitors/{id}</code></td><td>admin</td><td>Replace a monitor</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-delete">DELETE</span></td><td><code>/api/monitors/{id}</code></td><td>admin</td><td>Delete</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/monitors/{id}/evaluate</code></td><td>admin</td><td>Evaluate now (drives incidents)</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/monitors/preview</code></td><td>any</td><td>Measure a draft monitor without saving (viewer-allowed POST)</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/incidents</code></td><td>any</td><td><code>status=open|acknowledged|resolved|active</code>, <code>limit≤1000</code></td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/incidents</code></td><td>admin</td><td>Manual incident <code>{title, service, severity, description, assignee}</code></td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/incidents/{id}</code></td><td>any</td><td>Incident with timeline (events)</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-patch">PATCH</span></td><td><code>/api/incidents/{id}</code></td><td>admin</td><td><code>{status?, assignee?, severity?}</code>; ack/resolve notify</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/incidents/{id}/notes</code></td><td>admin</td><td>Adds a note event</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/incidents/{id}/rca</code></td><td>admin</td><td>Evidence + summary; <code>engine</code> = rules | gemini</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/events</code></td><td>any</td><td><code>hours≤720, source, service, type</code> (prefix), <code>limit≤2000</code></td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/events</code></td><td>admin</td><td>Change/deployment event (CI/CD)</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/slos</code></td><td>any</td><td>All SLOs evaluated</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-get">GET</span></td><td><code>/api/slos/{id}</code></td><td>any</td><td>One SLO with hourly series</td></tr>
+        <tr><td>Respond</td><td><span class="tag t-post">POST</span></td><td><code>/api/slos</code></td><td>admin</td><td><code>{name, service, span_name, sli, target 0–100, latency_ms, window_days 1–30}</code></td></tr>
+        <tr><td>Respond</td><td><span class="tag t-delete">DELETE</span></td><td><code>/api/slos/{id}</code></td><td>admin</td><td>Delete</td></tr>
+        <tr><td>Govern</td><td><span class="tag t-get">GET</span></td><td><code>/api/security/rules</code></td><td>any</td><td>Detection rules</td></tr>
+        <tr><td>Govern</td><td><span class="tag t-get">GET</span></td><td><code>/api/security/scan</code></td><td>any</td><td>Scan logs + span attributes · <code>minutes≤4320, sample 100–20000</code></td></tr>
+        <tr><td>Govern</td><td><span class="tag t-get">GET</span></td><td><code>/api/security/audit</code></td><td>any</td><td><code>hours≤2160, username, limit≤5000</code></td></tr>
+        <tr><td>Govern</td><td><span class="tag t-get">GET</span></td><td><code>/api/usage</code></td><td>any</td><td>Per-table rows, bytes, parts, TTL; ingestion by service/signal · <code>hours≤72</code></td></tr>
+        <tr><td>Observe</td><td><span class="tag t-get">GET</span></td><td><code>/</code></td><td>public</td><td>API index (not under /api)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="schema">
+    <h2>Platform store schema (SQLite)</h2>
+    <p class="lead">Created by <code>store.SCHEMA</code> on every start (<code>CREATE TABLE IF NOT EXISTS</code>). JSON columns are decoded on read.</p>
+    <details class="acc" open><summary>monitors<span class="sub">definitions + last state</span></summary><div class="acc-body"><div class="table-wrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>id</td><td>INTEGER PK</td><td>autoincrement</td></tr>
+      <tr><td>name, kind</td><td>TEXT</td><td>kind ∈ error_rate, latency, log_count, metric, synthetic</td></tr>
+      <tr><td>config</td><td>TEXT (JSON)</td><td>kind-specific: operation, percentile, severity, query, metric/type/agg, check_id</td></tr>
+      <tr><td>comparator, threshold</td><td>TEXT, REAL</td><td>&gt; &gt;= &lt; &lt;=</td></tr>
+      <tr><td>window_minutes</td><td>INTEGER</td><td>1–1440, default 5</td></tr>
+      <tr><td>severity, service, webhook_url, enabled</td><td>TEXT, TEXT, TEXT, INTEGER</td><td>service drives the convergence fingerprint</td></tr>
+      <tr><td>state, last_value, last_eval_at, last_error</td><td>TEXT, REAL, REAL, TEXT</td><td>unknown | ok | alert | no_data | error</td></tr>
+      <tr><td>created_at, updated_at</td><td>REAL</td><td>epoch seconds</td></tr>
+    </tbody></table></div></div></details>
+    <details class="acc"><summary>incidents<span class="sub">index (fingerprint, status)</span></summary><div class="acc-body"><div class="table-wrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>id</td><td>INTEGER PK</td><td></td></tr>
+      <tr><td>fingerprint</td><td>TEXT</td><td><code>service:&lt;name&gt;</code> or <code>service:global</code>; manual incidents too</td></tr>
+      <tr><td>title, service, severity, status, assignee, description</td><td>TEXT</td><td>status ∈ open, acknowledged, resolved</td></tr>
+      <tr><td>alert_count</td><td>INTEGER</td><td>monitors that joined</td></tr>
+      <tr><td>active_monitors</td><td>TEXT (JSON array)</td><td>ids of currently alerting member monitors</td></tr>
+      <tr><td>rca</td><td>TEXT</td><td>last RCA summary</td></tr>
+      <tr><td>opened_at, updated_at, acknowledged_at, resolved_at</td><td>REAL</td><td></td></tr>
+    </tbody></table></div></div></details>
+    <details class="acc"><summary>events<span class="sub">index ts, incident_id</span></summary><div class="acc-body"><div class="table-wrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>id, ts</td><td>INTEGER PK, REAL</td><td></td></tr>
+      <tr><td>source</td><td>TEXT</td><td>monitor, synthetics, notification, user, ai, …</td></tr>
+      <tr><td>type</td><td>TEXT</td><td>alert.triggered, alert.recovered, incident.opened/resolved/acknowledged/assigned/severity/rca, synthetic.failed/recovered, notification.sent/failed, change.deployment, …</td></tr>
+      <tr><td>severity, service, title, message</td><td>TEXT</td><td></td></tr>
+      <tr><td>incident_id, monitor_id</td><td>INTEGER NULL</td><td>timeline linkage</td></tr>
+      <tr><td>data</td><td>TEXT (JSON)</td><td>e.g. measured value</td></tr>
+    </tbody></table></div></div></details>
+    <details class="acc"><summary>slos</summary><div class="acc-body"><div class="table-wrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>id, name, service, span_name</td><td>INTEGER PK, TEXT…</td><td>span_name empty = all operations</td></tr>
+      <tr><td>sli</td><td>TEXT</td><td>availability | latency</td></tr>
+      <tr><td>target, latency_ms, window_days</td><td>REAL, REAL, INTEGER</td><td>target 0–100 exclusive; latency needs latency_ms &gt; 0; 1–30 days</td></tr>
+      <tr><td>created_at</td><td>REAL</td><td></td></tr>
+    </tbody></table></div></div></details>
+    <details class="acc"><summary>synthetics · synthetic_results</summary><div class="acc-body"><div class="table-wrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead><tbody>
+      <tr><td colspan="3"><b>synthetics</b></td></tr>
+      <tr><td>id, name, url, method</td><td>…, TEXT</td><td>method GET | HEAD | POST; url must be http(s)</td></tr>
+      <tr><td>expected_status, body_contains, timeout_seconds, interval_seconds</td><td>INTEGER, TEXT, REAL, INTEGER</td><td>defaults 200, '', 10, 60</td></tr>
+      <tr><td>service, enabled, last_run_at, last_ok, created_at</td><td></td><td>last_ok drives failed/recovered events</td></tr>
+      <tr><td colspan="3"><b>synthetic_results</b> (index check_id, ts; pruned after 7 days)</td></tr>
+      <tr><td>id, check_id, ts, ok, status_code, latency_ms, error</td><td></td><td>one row per run</td></tr>
+    </tbody></table></div></div></details>
+    <details class="acc"><summary>audit<span class="sub">index ts</span></summary><div class="acc-body"><div class="table-wrap"><table>
+      <thead><tr><th>Column</th><th>Type</th><th>Notes</th></tr></thead><tbody>
+      <tr><td>id, ts, username, role, method, path, status, address</td><td></td><td>address = client IP as seen by uvicorn (nginx container for proxied traffic)</td></tr>
+    </tbody></table></div></div></details>
+  </section>
+
+  <section class="doc" id="clickhouse">
+    <h2>ClickHouse tables used</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Table</th><th>Columns the portal relies on</th></tr></thead>
+      <tbody>
+        <tr><td><code>otel_traces</code></td><td>Timestamp, TraceId, SpanId, ParentSpanId, ServiceName, SpanName, SpanKind, Duration (ns), StatusCode, StatusMessage, SpanAttributes (Map), ResourceAttributes (Map)</td></tr>
+        <tr><td><code>otel_logs</code></td><td>Timestamp, SeverityText, Body, TraceId, SpanId, ServiceName, LogAttributes, ResourceAttributes</td></tr>
+        <tr><td><code>otel_metrics_sum</code> / <code>_gauge</code></td><td>MetricName, TimeUnix, Value, Attributes, ResourceAttributes</td></tr>
+        <tr><td><code>otel_metrics_histogram</code></td><td>MetricName, TimeUnix, Count, Sum, Min, Max, Attributes, ResourceAttributes</td></tr>
+        <tr><td><code>system.tables</code>, <code>system.parts</code></td><td>Usage page: DDL (for TTL), rows, compressed/uncompressed bytes, parts</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sm">Host identity in infra views is <code>ResourceAttributes['service.instance.id']</code> of node-exporter metrics. Service for metrics is <code>ResourceAttributes['service.name']</code>.</p>
+  </section>
+
+  <section class="doc" id="algorithms">
+    <h2>Algorithms</h2>
+
+    <h3 id="rollup">Request rollup and traffic filter</h3>
+    <p>User traffic is <code>SpanKind = 'SPAN_KIND_SERVER'</code> excluding <code>/metrics</code> and <code>/health</code> by span name and <code>http.target</code>. One row per (trace, service) that served a request; it failed if <b>any</b> span of that service in the trace errored.</p>
+<pre><code>SELECT TraceId, ServiceName,
+       minIf(Timestamp, {served})               AS ts,
+       countIf({served})                        AS req,
+       max(StatusCode = 'STATUS_CODE_ERROR')    AS err,
+       maxIf(Duration, {served})                AS dur
+FROM otel.otel_traces
+WHERE {window} {extra}
+GROUP BY TraceId, ServiceName
+HAVING req &gt; 0</code></pre>
+    <p>Used by APM, <code>error_rate</code> monitors and both SLO types.</p>
+
+    <h3 id="counter">Counter rates</h3>
+    <p>Demo counters report about once a minute, so max − min within one bucket is zero. <code>counter_rate_sql</code> takes the last value per series (<code>cityHash64(Attributes, ResourceAttributes)</code>) per bucket, subtracts the previous bucket with <code>lagInFrame</code>, treats a negative delta as a reset (uses the new value), sums across series and divides by the bucket length. Bucket = <code>max(60, minutes·60/60)</code> seconds rounded to whole minutes (~60 points).</p>
+
+    <h3 id="monitors">Monitor kinds</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Kind</th><th>Config</th><th>Measured value (window = <code>window_minutes</code>)</th><th>Unit</th></tr></thead>
+      <tbody>
+        <tr><td><code>error_rate</code></td><td>operation?</td><td>failed / total requests from the rollup × 100; NULL if no requests</td><td>%</td></tr>
+        <tr><td><code>latency</code></td><td>percentile (0–1, default 0.95), operation?</td><td><code>quantile(p)(Duration)/1e6</code> over traffic spans</td><td>ms</td></tr>
+        <tr><td><code>log_count</code></td><td>severity (CSV, default ERROR), query?</td><td>count of matching logs (case-insensitive substring)</td><td>count</td></tr>
+        <tr><td><code>metric</code></td><td>metric, type sum|gauge|histogram, agg avg|max|min|sum|rate|increase</td><td>aggregate over the window; rate/increase from per-series max − min; histogram avg = Σsum/Σcount</td><td>metric's</td></tr>
+        <tr><td><code>synthetic</code></td><td>check_id</td><td>failed runs / runs × 100 from SQLite</td><td>% failed</td></tr>
+      </tbody>
+    </table></div>
+    <div class="table-wrap state-machine"><table>
+      <thead><tr><th>Measured</th><th>Monitor state</th><th>Effect on incidents</th></tr></thead>
+      <tbody>
+        <tr><td>exception</td><td>error</td><td>none (last_error stored)</td></tr>
+        <tr><td>NULL / NaN</td><td>no_data</td><td>none — an alerting member stays in the incident</td></tr>
+        <tr><td>comparator(value, threshold) true</td><td>alert</td><td>open or join the service's incident; escalate severity if higher</td></tr>
+        <tr><td>otherwise</td><td>ok</td><td>leave the incident; resolve it if no members remain</td></tr>
+      </tbody>
+    </table></div>
+    <div data-diagram="lifecycle"></div>
+    <p class="sm">All changes for one evaluation happen in a single <code>BEGIN IMMEDIATE</code> transaction; notifications are sent after commit. Defaults seeded on an empty store: six monitors, three <code>/health</code> checks, three SLOs (see <a href="guidance.html#defaults">Guidance</a>).</p>
+
+    <h3 id="slo">SLO evaluation — calculator</h3>
+    <p>Good event: availability → <code>NOT err</code>; latency → <code>dur ≤ latency_ms</code>. Try the formulas with your own numbers:</p>
+    <div class="card">
+      <div class="calc">
+        <label class="field">Target %<input id="sloT" type="number" step="0.01" value="99"></label>
+        <label class="field">Requests in window<input id="sloN" type="number" value="120000"></label>
+        <label class="field">Bad in window<input id="sloB" type="number" value="700"></label>
+        <label class="field">Requests last 1 h<input id="sloN1" type="number" value="5000"></label>
+        <label class="field">Bad last 1 h<input id="sloB1" type="number" value="140"></label>
+      </div>
+      <div class="grid" style="margin-top:14px">
+        <div class="out"><div class="sm">SLI</div><div class="big" id="oSli">–</div></div>
+        <div class="out"><div class="sm">Error budget remaining</div><div class="big" id="oRem">–</div></div>
+        <div class="out"><div class="sm">1 h burn rate</div><div class="big" id="oBurn">–</div></div>
+        <div class="out"><div class="sm">Status</div><div class="big" id="oStat">–</div></div>
+      </div>
+      <p class="sm" style="margin-bottom:0">allowed = 1 − target/100 · consumed = (1 − SLI/100) / allowed · remaining = (1 − consumed)·100 · burn₁ₕ = (1 − SLI₁ₕ/100) / allowed · status: <b>breached</b> if SLI &lt; target, else <b>at_risk</b> if burn₁ₕ &gt; 2 or remaining &lt; 25%, else <b>healthy</b>.</p>
+    </div>
+
+    <h3 id="rca">RCA evidence and origin</h3>
+    <ol>
+      <li>Window: <code>opened_at − 15 min</code> to <code>resolved_at</code> or now.</li>
+      <li>Queries: RED per service; top 8 failing (service, operation) with a sample message; top 8 error-log patterns (digits → <code>#</code>); cross-service call edges via a parent/child span self-join.</li>
+      <li><b>Likely origin</b> = among services with failing spans, those that do not call another failing service (“leaves”); pick the one with most errors. Falls back to all failing services.</li>
+      <li>Rule summary → Gemini narration (optional, 250 words, “say so when inconclusive”) → stored on the incident + <code>incident.rca</code> event.</li>
+    </ol>
+    <p class="sm">The older Diagnostic causal graph uses a related rule: services with error rate &gt; 5% that are not called by another erroring service.</p>
+
+    <h3 id="masking">Masking rules — live tester</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Rule</th><th>Severity</th><th>Detects</th></tr></thead>
+      <tbody>
+        <tr><td>email</td><td><span class="tag t-partial">medium</span></td><td>RFC-like address</td></tr>
+        <tr><td>credit_card</td><td><span class="tag t-gap">critical</span></td><td>13–19 digits (spaces/dashes allowed) that pass Luhn</td></tr>
+        <tr><td>nik</td><td><span class="tag t-gap">high</span></td><td><code>nik</code>/<code>ktp</code> label followed by 16 digits</td></tr>
+        <tr><td>phone</td><td><span class="tag t-partial">medium</span></td><td>Indonesian mobile: +62 / 62 / 0 then 8 and 7–11 digits</td></tr>
+        <tr><td>bearer_token</td><td><span class="tag t-gap">critical</span></td><td><code>Bearer …</code> or <code>api_key|token|secret|password = …</code></td></tr>
+        <tr><td>jwt</td><td><span class="tag t-gap">critical</span></td><td><code>eyJ….….…</code></td></tr>
+        <tr><td>ipv4</td><td><span class="tag t-neutral">low</span></td><td>Dotted quad; kept in explorers, masked in scanner samples</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card">
+      <label class="field">Text to scan<textarea id="maskIn" rows="3">payment failed for budi@example.com card 4111 1111 1111 1111 ktp: 3171234567890123 call 081234567890 Authorization: Bearer abcdefghijklmnopqrstuvwx from 10.1.2.3 order 1234567890123</textarea></label>
+      <label class="sm" style="display:inline-flex;gap:6px;margin-top:8px"><input type="checkbox" id="maskLow"> include low severity (IPv4)</label>
+      <div style="margin-top:10px"><div class="sm">Masked output</div><pre id="maskOut" style="white-space:pre-wrap"></pre><div id="maskHits" class="sm"></div></div>
+    </div>
+
+    <h3 id="guard">Query guard — live tester</h3>
+    <p>Applied to every model-generated SQL before execution (then <code>readonly=1</code> still applies).</p>
+    <div class="card">
+      <label class="field">SQL<textarea id="sqlIn" rows="3" class="mono">SELECT ServiceName, count() FROM otel.otel_traces WHERE StatusCode = 'STATUS_CODE_ERROR' GROUP BY ServiceName</textarea></label>
+      <div class="filterbar" style="margin-top:8px">
+        <button class="chip" type="button" data-sql="SELECT 1; DROP TABLE otel.otel_logs">two statements</button>
+        <button class="chip" type="button" data-sql="SELECT * FROM url('http://evil/x', CSV)">table function</button>
+        <button class="chip" type="button" data-sql="WITH x AS (SELECT 1) SELECT * FROM x">WITH</button>
+        <button class="chip" type="button" data-sql="SELECT 'please DROP this' AS note">keyword in string</button>
+        <button class="chip" type="button" data-sql="ALTER TABLE otel.otel_logs DELETE WHERE 1">ALTER</button>
+      </div>
+      <div id="sqlOut" class="callout" style="margin-bottom:0"></div>
+    </div>
+
+    <h3 id="ml">ML and LLM details</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Feature</th><th>Method</th><th>Parameters</th><th>Minimum data</th></tr></thead>
+      <tbody>
+        <tr><td>Forecasts</td><td>Prophet, 5-min buckets</td><td>daily + weekly seasonality, changepoint_prior_scale 0.05, interval 95%; 48 h history → 24 h ahead</td><td>10 points</td></tr>
+        <tr><td>Anomalies</td><td>StandardScaler + Isolation Forest, 1-min buckets</td><td>100 trees, contamination 0.05, random_state 42; features: order duration, payment failures, cache misses, order errors, node_load1; top contributors by |z| (2nd/3rd only if z &gt; 1)</td><td>2 metrics, 20 joined points</td></tr>
+        <tr><td>Log patterns</td><td>Drain3, numeric tokens parametrized</td><td>current window vs previous window of equal length; “new” = template absent from baseline</td><td>—</td></tr>
+        <tr><td>Trace shapes</td><td>Span fingerprint per trace</td><td>baseline = most common fingerprint; others reported with differences and error rate</td><td>—</td></tr>
+        <tr><td>Chat</td><td>Gemini 2.5 Flash</td><td>temperature 0.1, 30 s timeout, last 6 turns, schema system prompt</td><td>API key</td></tr>
+        <tr><td>Summary</td><td>Gemini 2.5 Flash</td><td>temperature 0.3, 30 s timeout</td><td>API key</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="config">
+    <h2>Configuration reference</h2>
+    <div class="filterbar" data-filter-table="#cfgTable" data-chip-col="1">
+      <input type="search" placeholder="Filter variables…" aria-label="Filter variables">
+      <span class="count"></span>
+    </div>
+    <div class="table-wrap"><table id="cfgTable">
+      <thead><tr><th>Variable</th><th>Used by</th><th>Default</th><th>Notes</th></tr></thead>
+      <tbody>
+        <tr><td><code>CLICKHOUSE_USER</code> / <code>CLICKHOUSE_PASSWORD</code></td><td>collector, backend, clickhouse</td><td>admin / <i>required</i></td><td>Compose fails fast if the password is missing</td></tr>
+        <tr><td><code>CLICKHOUSE_HOST</code></td><td>backend</td><td>clickhouse</td><td>HTTP port fixed at 8123, database <code>otel</code></td></tr>
+        <tr><td><code>CLICKHOUSE_ENDPOINT</code></td><td>collector</td><td>tcp://clickhouse:9000</td><td>Native protocol</td></tr>
+        <tr><td><code>GRAFANA_ADMIN_PASSWORD</code></td><td>grafana</td><td><i>required</i></td><td>Applied on first start of an empty grafana-data volume</td></tr>
+        <tr><td><code>GEMINI_API_KEY</code></td><td>backend</td><td>empty</td><td>Enables chat, AI summary, RCA narration</td></tr>
+        <tr><td><code>PORTAL_USERNAME</code> / <code>PORTAL_PASSWORD</code></td><td>backend</td><td><i>required</i></td><td>Admin account; missing → login 503</td></tr>
+        <tr><td><code>PORTAL_VIEWER_USERNAME</code> / <code>_PASSWORD</code></td><td>backend</td><td>empty</td><td>Optional viewer</td></tr>
+        <tr><td><code>PORTAL_COOKIE_SECURE</code></td><td>backend</td><td>true</td><td>false only for local HTTP</td></tr>
+        <tr><td><code>ALERT_WEBHOOK_URL</code></td><td>backend</td><td>empty</td><td>Global Slack-compatible webhook</td></tr>
+        <tr><td><code>MASK_SENSITIVE_DATA</code></td><td>backend</td><td>true</td><td>Explorer masking</td></tr>
+        <tr><td><code>AIOPS_DB_PATH</code></td><td>backend</td><td>/data/aiops.db</td><td>SQLite location</td></tr>
+        <tr><td><code>AIOPS_EVALUATOR_ENABLED</code></td><td>backend</td><td>true</td><td>Not passed by compose; set in <code>environment</code> to change</td></tr>
+        <tr><td><code>AIOPS_EVALUATOR_INTERVAL_SECONDS</code></td><td>backend</td><td>60</td><td>Minimum 15; not passed by compose</td></tr>
+        <tr><td><code>OTEL_SERVICE_NAME</code>, <code>OTEL_EXPORTER_OTLP_ENDPOINT</code>, <code>OTEL_RESOURCE_ATTRIBUTES</code></td><td>demo services</td><td>per service</td><td>Standard OTel SDK variables</td></tr>
+        <tr><td><code>DATABASE_URL</code>, <code>REDIS_URL</code>, <code>INVENTORY_URL</code>, <code>PAYMENT_URL</code></td><td>demo services</td><td>compose values</td><td>Service wiring</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="tests">
+    <h2>Tests</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Suite</th><th>Covers</th></tr></thead>
+      <tbody>
+        <tr><td><code>test_auth.py</code></td><td>Protected routes, login/logout revocation, expired and forged sessions, bad password and rate limit, cross-origin rejection, missing configuration</td></tr>
+        <tr><td><code>MaskingTests</code></td><td>Detection and masking, Luhn requirement, IPs kept unless requested</td></tr>
+        <tr><td><code>QueryGuardTests</code></td><td>Accepts SELECT/WITH; rejects writes and tricks; server-side binding only</td></tr>
+        <tr><td><code>ConvergenceTests</code></td><td>Same-service alerts share an incident; auto-resolve; other services separate; no-data/errors do not alert; re-alert after manual resolve</td></tr>
+        <tr><td><code>PlatformApiTests</code></td><td>Roles, admin incident workflow and audit, monitor validation, http-only synthetic URLs, idempotent seeding</td></tr>
+      </tbody>
+    </table></div>
+    <pre><code>cd portal/backend && python -m unittest test_auth test_platform</code></pre>
+  </section>
+
+  <div class="footer">← <a href="hld.html">High-level design</a> · Next: <a href="guidance.html">Guidance →</a></div>
+</main>
+</div>
+<script>
+window.pageInit = function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = Docs.esc;
+
+  /* SLO calculator — same formulas as routers/slos.py */
+  function slo() {
+    var t = +$("sloT").value, n = +$("sloN").value, b = +$("sloB").value, n1 = +$("sloN1").value, b1 = +$("sloB1").value;
+    var allowed = 1 - t / 100;
+    if (!(n > 0) || !(allowed > 0)) { ["oSli", "oRem", "oBurn", "oStat"].forEach(function (k) { $(k).textContent = "–"; }); $("oStat").textContent = n > 0 ? "invalid target" : "no_data"; return; }
+    var sli = (n - b) / n * 100, consumed = (1 - sli / 100) / allowed, rem = (1 - consumed) * 100;
+    var burn = n1 > 0 ? (b1 / n1) / allowed : null;
+    var status = sli < t ? "breached" : ((burn || 0) > 2 || rem < 25) ? "at_risk" : "healthy";
+    $("oSli").textContent = sli.toFixed(3) + "%";
+    $("oRem").textContent = rem.toFixed(1) + "%";
+    $("oBurn").textContent = burn == null ? "–" : burn.toFixed(2) + "×";
+    $("oStat").textContent = status;
+    $("oStat").style.color = status === "healthy" ? "var(--green)" : status === "at_risk" ? "var(--amber)" : "var(--red)";
+  }
+  ["sloT", "sloN", "sloB", "sloN1", "sloB1"].forEach(function (k) { $(k).addEventListener("input", slo); });
+  slo();
+
+  /* Masking — JavaScript port of masking.py */
+  var RULES = [
+    ["email", "medium", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g],
+    ["credit_card", "critical", /\b(?:\d[ -]?){13,19}\b/g],
+    ["nik", "high", /\b(?:nik|ktp)[\s:=#-]*\d{16}\b/gi],
+    ["phone", "medium", /(?<![\w.])(?:\+62|62|0)8\d{7,11}\b/g],
+    ["bearer_token", "critical", /\b(?:bearer\s+[A-Za-z0-9\-._~+/]{16,}=*|(?:api[_-]?key|token|secret|password)\s*[=:]\s*[^\s,;"']{6,})/gi],
+    ["jwt", "critical", /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g],
+    ["ipv4", "low", /\b(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)\b/g]
+  ];
+  function luhn(d) { var total = 0, parity = d.length % 2; for (var i = 0; i < d.length; i++) { var x = +d[i]; if (i % 2 === parity) { x *= 2; if (x > 9) x -= 9; } total += x; } return total % 10 === 0; }
+  function valid(id, v) { if (id !== "credit_card") return true; var d = v.replace(/\D/g, ""); return d.length >= 13 && d.length <= 19 && luhn(d); }
+  function mask() {
+    var text = $("maskIn").value, low = $("maskLow").checked, hits = {};
+    RULES.forEach(function (r) {
+      text.replace(r[2], function (m) { if (valid(r[0], m)) hits[r[0]] = (hits[r[0]] || 0) + 1; return m; });
+    });
+    var out = $("maskIn").value;
+    RULES.forEach(function (r) {
+      if (r[1] === "low" && !low) return;
+      out = out.replace(r[2], function (m) { return valid(r[0], m) ? "[" + r[0].toUpperCase() + " MASKED]" : m; });
+    });
+    $("maskOut").innerHTML = esc(out).replace(/\[[A-Z_]+ MASKED\]/g, "<mark>$&</mark>");
+    var keys = Object.keys(hits);
+    $("maskHits").textContent = keys.length ? "Detected: " + keys.map(function (k) { return k + " ×" + hits[k]; }).join(", ") : "Nothing detected.";
+  }
+  $("maskIn").addEventListener("input", mask); $("maskLow").addEventListener("change", mask); mask();
+
+  /* Query guard — JavaScript port of db.validate_select */
+  var FORBIDDEN = /\b(INSERT|ALTER|DROP|TRUNCATE|CREATE|ATTACH|DETACH|RENAME|OPTIMIZE|GRANT|REVOKE|KILL|SYSTEM|SET|DELETE|UPDATE|EXCHANGE|MOVE|BACKUP|RESTORE)\b|\b(url|file|s3|remote|remoteSecure|mysql|postgresql|jdbc|odbc|hdfs|executable)\s*\(/i;
+  function guard() {
+    var sql = $("sqlIn").value, box = $("sqlOut"), msg = null;
+    var cleaned = sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\//g, " ").trim().replace(/;+$/, "").trim();
+    if (cleaned.indexOf(";") >= 0) msg = "Only a single statement is allowed";
+    else if (!/^(SELECT|WITH)\b/i.test(cleaned)) msg = "Only SELECT queries are allowed";
+    else { var m = cleaned.replace(/'(?:[^'\\]|\\.)*'/g, "''").match(FORBIDDEN); if (m) msg = "Keyword not allowed in read-only queries: " + m[0].trim(); }
+    box.className = "callout " + (msg ? "risk" : "ok");
+    box.innerHTML = msg ? "<b>Rejected.</b> " + esc(msg) : "<b>Accepted.</b> Runs with readonly=1, 20 s limit, 10 000 rows.";
+  }
+  $("sqlIn").addEventListener("input", guard);
+  document.querySelectorAll("[data-sql]").forEach(function (b) { b.addEventListener("click", function () { $("sqlIn").value = b.getAttribute("data-sql"); guard(); }); });
+  guard();
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "sahabat-ops-decks",
+  "private": true,
+  "description": "Builds the Sahabat Ops sales and technical decks and recaptures their live screens",
+  "scripts": {
+    "capture": "node capture.js shots && node capture2.js shots && python3 crop.py shots ../assets",
+    "build": "node sales.js && node tech.js"
+  },
+  "dependencies": {
+    "playwright": "1.65.1",
+    "pptxgenjs": "4.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-icons": "5.7.0",
+    "sharp": "0.35.5"
+  }
+}

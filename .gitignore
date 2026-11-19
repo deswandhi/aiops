@@ -6,3 +6,7 @@
 **/.next/
 **/out/
 **/.venv/
+
+# Resolved live Compose file; holds secrets inline
+compose.recovered.json
+docs/deck/ref/

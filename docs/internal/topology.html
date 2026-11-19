@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops Topology</title>
+<meta name="description" content="Software and network topology of the Sahabat Ops AIOps platform: containers, images, ports, domains, exposure and egress.">
+<link rel="stylesheet" href="../assets/docs.css">
+<script src="model.js"></script>
+<script src="../assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Internal document 2 of 6</div>
+    <h1>Topology</h1>
+    <p>Where everything runs and how it is connected: the software topology (containers, images, versions, protocols) and the network topology (domains, published ports, trust zones, egress). Describes the <b>deployed host</b> (<code>compose.recovered.json</code>, Compose project <code>aiops</code>, behind the host Caddy) unless noted. The stack was moved to this VM on 16 Nov 2026; see <a href="guidance.html#deploy">Deploy</a>.</p>
+    <div class="meta">
+      <span class="pill">VM <b>crm-ai-beta-jumper</b></span>
+      <span class="pill">Public IP <b>35.219.90.43</b></span>
+      <span class="pill"><b>8 vCPU · 31 GB · 388 GB disk</b></span>
+      <span class="pill">Network <b>aiops_demo-net</b> (bridge)</span>
+    </div>
+  </div>
+
+  <section class="doc" id="software">
+    <h2>Software topology</h2>
+    <p class="lead">Caddy on the host, every AIOps container, the image it runs and the protocol on each connection. Click a box for its configuration.</p>
+    <div data-diagram="software"></div>
+
+    <h3 id="inventory">Container inventory</h3>
+    <div class="filterbar" data-filter-table="#invTable" data-chip-col="1">
+      <input type="search" placeholder="Filter containers, images, ports…" aria-label="Filter containers">
+      <button class="chip" data-v="edge" type="button">Edge</button>
+      <button class="chip" data-v="aiops" type="button">AIOps</button>
+      <button class="chip" data-v="telemetry" type="button">Telemetry</button>
+      <button class="chip" data-v="workload" type="button">Workload</button>
+      <span class="count"></span>
+    </div>
+    <div class="table-wrap"><table id="invTable">
+      <thead><tr><th>Service</th><th>Tier</th><th>Image (deployed)</th><th>Published</th><th>Volumes</th><th>Depends on</th><th>Restart</th></tr></thead>
+      <tbody>
+        <tr><td><code>caddy (host)</code></td><td>Edge</td><td>Caddy v2.11.2, systemd service</td><td>80, 443/tcp, 443/udp</td><td>/etc/caddy/Caddyfile, /var/lib/caddy</td><td>—</td><td>systemd</td></tr>
+        <tr><td><code>aiops-frontend</code></td><td>Edge · AIOps</td><td><code>aiops-recovery/aiops-frontend:20261119-landing</code></td><td>127.0.0.1:13001→80</td><td>—</td><td>aiops-backend</td><td>unless-stopped</td></tr>
+        <tr><td><code>aiops-backend</code></td><td>AIOps</td><td><code>aiops-recovery/aiops-backend:20261116</code></td><td>—</td><td>aiops-data:/data, cmdstan-cache:/root/.cmdstan</td><td>—</td><td>unless-stopped</td></tr>
+        <tr><td><code>grafana</code></td><td>Edge · Telemetry</td><td><code>aiops-recovery/grafana:20261116</code> (10.3.0)</td><td>127.0.0.1:13000→3000</td><td>grafana-data, provisioning (bind)</td><td>tempo, prometheus, loki</td><td>unless-stopped</td></tr>
+        <tr><td><code>otel-collector</code></td><td>Telemetry</td><td><code>aiops-recovery/otel-collector:20261116</code> (contrib 0.96.0)</td><td>—</td><td>config.yaml (bind)</td><td>tempo, loki</td><td>unless-stopped</td></tr>
+        <tr><td><code>tempo</code></td><td>Telemetry</td><td><code>aiops-recovery/tempo:20261116</code> (2.4.0)</td><td>—</td><td>tempo-data</td><td>—</td><td>unless-stopped</td></tr>
+        <tr><td><code>prometheus</code></td><td>Telemetry</td><td><code>aiops-recovery/prometheus:20261116</code> (2.50.0)</td><td>—</td><td>prometheus-data</td><td>—</td><td>unless-stopped</td></tr>
+        <tr><td><code>loki</code></td><td>Telemetry</td><td><code>aiops-recovery/loki:20261116</code> (2.9.0)</td><td>—</td><td>loki-data</td><td>—</td><td>unless-stopped</td></tr>
+        <tr><td><code>node-exporter</code></td><td>Telemetry</td><td><code>aiops-recovery/node-exporter:20261116</code> (1.7.0)</td><td>—</td><td>/proc, /sys, / (ro)</td><td>—</td><td>unless-stopped</td></tr>
+        <tr><td><code>order-service</code></td><td>Workload</td><td><code>aiops-recovery/order-service:20261116</code></td><td>—</td><td>—</td><td>postgres, otel-collector</td><td>unless-stopped</td></tr>
+        <tr><td><code>inventory-service</code></td><td>Workload</td><td><code>aiops-recovery/inventory-service:20261116</code></td><td>—</td><td>—</td><td>redis, otel-collector</td><td>unless-stopped</td></tr>
+        <tr><td><code>payment-service</code></td><td>Workload</td><td><code>aiops-recovery/payment-service:20261116-fixed</code></td><td>—</td><td>—</td><td>otel-collector</td><td>unless-stopped</td></tr>
+        <tr><td><code>load-generator</code></td><td>Workload</td><td><code>aiops-recovery/load-generator:20261116</code></td><td>—</td><td>—</td><td>order, inventory, payment</td><td>unless-stopped</td></tr>
+        <tr><td><code>postgres</code></td><td>Workload</td><td><code>aiops-recovery/postgres:20261116</code> (15)</td><td>—</td><td>anonymous volume (recovered)</td><td>—</td><td>unless-stopped</td></tr>
+        <tr><td><code>redis</code></td><td>Workload</td><td><code>aiops-recovery/redis:20261116</code> (7)</td><td>—</td><td>anonymous volume (recovered)</td><td>—</td><td>unless-stopped</td></tr>
+        <tr><td><code>clickhouse</code></td><td>Telemetry</td><td>external host (separate VM)</td><td>— (not a container on this VM)</td><td>—</td><td>—</td><td>n/a</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout"><p><b>Restart policy.</b> All 14 AIOps containers use <code>restart: unless-stopped</code>, and Caddy is a systemd service, so the stack comes back on its own after a VM reboot. Images are pinned to <code>aiops-recovery/*</code> tags and the stack is started with <code>--no-build --pull never</code>.</p></div>
+
+    <h3 id="stack">Technology stack</h3>
+    <div class="tabs" id="stackTabs">
+      <div class="tabpanel" data-label="Portal frontend">
+        <div class="table-wrap"><table><thead><tr><th>Component</th><th>Version</th><th>Use</th></tr></thead><tbody>
+          <tr><td>Next.js</td><td>16.2.7</td><td>App router, <code>output: 'export'</code> static build</td></tr>
+          <tr><td>React / React DOM</td><td>19.2.4</td><td>UI; client components only</td></tr>
+          <tr><td>Tailwind CSS</td><td>4 (PostCSS plugin)</td><td>Styling</td></tr>
+          <tr><td>Chart.js + react-chartjs-2 + Luxon adapter</td><td>4.5 / 5.3 / 1.3</td><td>Time series and forecast charts</td></tr>
+          <tr><td>lucide-react, clsx, tailwind-merge</td><td>—</td><td>Icons and class utilities</td></tr>
+          <tr><td>Build / serve</td><td>node:20-alpine → nginx:alpine</td><td>Multi-stage Dockerfile</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="tabpanel" data-label="Portal backend">
+        <div class="table-wrap"><table><thead><tr><th>Component</th><th>Version</th><th>Use</th></tr></thead><tbody>
+          <tr><td>Python</td><td>3.11-slim</td><td>Runtime (gcc/g++ for CmdStan)</td></tr>
+          <tr><td>FastAPI / uvicorn / pydantic(-settings)</td><td>0.110 / 0.29 / 2.6 (2.2)</td><td>API, validation, env config</td></tr>
+          <tr><td>clickhouse-connect (+ clickhouse-driver)</td><td>0.7.0 (0.2.7)</td><td>ClickHouse over HTTP 8123</td></tr>
+          <tr><td>pandas / numpy</td><td>2.2.1 / 1.26.4</td><td>Data shaping</td></tr>
+          <tr><td>Prophet + cmdstanpy + pystan</td><td>1.1.5 / 1.2.1 / 3.7</td><td>Forecasting (CmdStan cached in a volume)</td></tr>
+          <tr><td>scikit-learn</td><td>1.3.0</td><td>Isolation Forest, StandardScaler</td></tr>
+          <tr><td>drain3</td><td>0.9.11</td><td>Log template mining</td></tr>
+          <tr><td>httpx</td><td>0.27</td><td>Gemini, webhooks, synthetic checks</td></tr>
+          <tr><td>sqlite3 (stdlib)</td><td>—</td><td>Platform state</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="tabpanel" data-label="Telemetry">
+        <div class="table-wrap"><table><thead><tr><th>Component</th><th>Version</th><th>Use</th></tr></thead><tbody>
+          <tr><td>OpenTelemetry Collector (contrib)</td><td>0.96.0</td><td>OTLP in; Tempo, Loki, Prometheus, ClickHouse, debug out</td></tr>
+          <tr><td>OTel Python SDK + instrumentations</td><td>per service</td><td>FastAPI, httpx, SQLAlchemy, Redis, logging</td></tr>
+          <tr><td>ClickHouse</td><td>external (25.3 locally)</td><td>Telemetry warehouse for the portal</td></tr>
+          <tr><td>Tempo / Prometheus / Loki</td><td>2.4.0 / 2.50.0 / 2.9.0</td><td>Grafana stores</td></tr>
+          <tr><td>Grafana</td><td>10.3.0</td><td>Dashboards; provisioned datasources and one dashboard</td></tr>
+          <tr><td>node-exporter</td><td>1.7.0</td><td>Host metrics</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="tabpanel" data-label="Platform">
+        <div class="table-wrap"><table><thead><tr><th>Component</th><th>Version</th><th>Use</th></tr></thead><tbody>
+          <tr><td>Docker Engine + Compose v2</td><td>29.1</td><td>Orchestration (one project: <code>aiops</code>, file <code>compose.recovered.json</code>)</td></tr>
+          <tr><td>Caddy (host, systemd)</td><td>2.11.2</td><td>TLS (ACME), HTTP/3, compression, reverse proxy; shared with other sites</td></tr>
+          <tr><td>Google Compute Engine VM</td><td>Ubuntu 22.04.5, kernel 6.8 (gcp)</td><td>Host <code>crm-ai-beta-jumper</code>; also runs the CRM stack</td></tr>
+        </tbody></table></div>
+      </div>
+    </div>
+
+    <h3 id="volumes">Volumes and persistence</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Volume (deployed name)</th><th>Mounted by</th><th>Holds</th><th>Lose it and…</th></tr></thead>
+      <tbody>
+        <tr><td><code>aiops_aiops-data</code></td><td>aiops-backend <code>/data</code></td><td>aiops.db: monitors, incidents, events, SLOs, checks, audit</td><td>All platform configuration and incident history are gone; defaults are re-seeded</td></tr>
+        <tr><td><code>web-portal-for-grafana-otel-demo_cmdstan-cache</code></td><td>aiops-backend</td><td>Compiled CmdStan</td><td>Slow first forecast / rebuild</td></tr>
+        <tr><td><code>grafana-otel-demo_grafana-data</code></td><td>grafana</td><td>Users, UI-made dashboards, preferences</td><td>Provisioned dashboard survives; manual ones lost</td></tr>
+        <tr><td><code>grafana-otel-demo_tempo-data</code></td><td>tempo</td><td>Trace blocks (48 h)</td><td>Grafana trace history</td></tr>
+        <tr><td><code>grafana-otel-demo_prometheus-data</code></td><td>prometheus</td><td>TSDB (default 15 d)</td><td>Grafana metric history</td></tr>
+        <tr><td><code>grafana-otel-demo_loki-data</code></td><td>loki</td><td>Log chunks and index (no retention)</td><td>Grafana log history</td></tr>
+        <tr><td>2 anonymous volumes (recovered)</td><td>postgres, redis</td><td>Demo orders and stock cache</td><td>Demo data only; services recreate it</td></tr>
+        <tr><td><code>/var/lib/caddy</code> (host directory)</td><td>host Caddy</td><td>Certificates, ACME account for every site on the VM</td><td>Re-issued automatically (watch rate limits)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="network">
+    <h2>Network topology</h2>
+    <p class="lead">Trust zones, the ports bound on the VM, and every outbound dependency. Only the host Caddy listens publicly; the portal and Grafana are bound to loopback, and every other container is reachable only inside the Docker network.</p>
+    <div data-diagram="network"></div>
+
+    <h3 id="domains">Domains and routing</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Name</th><th>Resolves to</th><th>Caddy route</th><th>Backend</th><th>Auth</th></tr></thead>
+      <tbody>
+        <tr><td><code>aiops.iohtechco.com</code></td><td>35.219.90.43</td><td><code>/docs/*</code> → files from <code>/var/www/aiops-docs</code> (copy of <code>docs/</code>; .md/.pdf blocked; <code>/docs/</code> public, <code>/docs/internal/</code> basic auth); everything else <code>reverse_proxy 127.0.0.1:13001</code>; zstd/gzip</td><td>nginx: <code>/</code> product homepage, <code>/login</code> portal, other static files; <code>/api/</code> → <code>aiops-backend:8080</code></td><td>Portal session (admin / viewer); <code>/docs/</code>: public; <code>/docs/internal/</code>: basic auth (user <code>docs</code>)</td></tr>
+        <tr><td><code>grafana.aiops.iohtechco.com</code></td><td>35.219.90.43</td><td><code>reverse_proxy 127.0.0.1:13000</code>, zstd/gzip</td><td>Grafana</td><td>Anonymous Viewer + admin login</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sm">Both names must point to this VM, and 80/443 must stay reachable from the internet for certificate issuance and renewal. The same Caddy also serves the CRM sites and <code>sahabat-docs.iohtechco.com</code>, which are not part of Sahabat Ops.</p>
+
+    <h3 id="ports">Port matrix</h3>
+    <div class="filterbar" data-filter-table="#portTable" data-chip-col="5">
+      <input type="search" placeholder="Filter ports…" aria-label="Filter ports">
+      <button class="chip" data-v="keep" type="button">Keep public</button>
+      <button class="chip" data-v="internal" type="button">Internal</button>
+      <span class="count"></span>
+    </div>
+    <div class="table-wrap"><table id="portTable">
+      <thead><tr><th>Host port</th><th>Container:port</th><th>Protocol</th><th>Purpose</th><th>TLS / auth</th><th>Recommendation</th></tr></thead>
+      <tbody>
+        <tr><td>80, 443, 443/udp</td><td>host Caddy</td><td>HTTP, HTTPS, HTTP/3</td><td>Public entry, ACME</td><td>TLS; app-level auth</td><td><span class="tag t-ok">Keep public</span></td></tr>
+        <tr><td>127.0.0.1:13001</td><td>aiops-frontend:80</td><td>HTTP</td><td>Caddy upstream for the portal</td><td>Loopback only</td><td><span class="tag t-neutral">Internal</span></td></tr>
+        <tr><td>127.0.0.1:13000</td><td>grafana:3000</td><td>HTTP</td><td>Caddy upstream for Grafana</td><td>Loopback only</td><td><span class="tag t-neutral">Internal</span></td></tr>
+        <tr><td>—</td><td>aiops-backend:8080, otel-collector:4317/4318/8888/8889, prometheus:9090, loki:3100, tempo:3200/4317, order/inventory/payment:8000–8002, postgres:5432, redis:6379, node-exporter:9100</td><td>various</td><td>Container-to-container only</td><td>Network isolation (not published)</td><td><span class="tag t-neutral">Internal</span></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout"><p><b>Exposure.</b> Since the move on 16 Nov 2026 nothing in the AIOps project is published on <code>0.0.0.0</code>, so Docker&#39;s iptables rules no longer open extra ports. The VPC firewall still decides whether 80/443 (and any ports used by other workloads on this VM) are reachable. Onboarding an external service needs a deliberate, authenticated OTLP ingress, because 4317/4318 are not published.</p></div>
+
+    <h3 id="zones">Trust zones</h3>
+    <div class="grid">
+      <div class="card"><div class="kicker">Zone 0</div><h4>Internet</h4><p>Users, CI/CD, ACME validators, and anyone else. Only 80/443 should be reachable.</p></div>
+      <div class="card"><div class="kicker">Zone 1</div><h4>Edge</h4><p>Host Caddy, shared with other sites. Terminates TLS; basic auth only for <code>/docs/internal/</code>; forwards by host name to loopback ports.</p></div>
+      <div class="card"><div class="kicker">Zone 2</div><h4>Application</h4><p>nginx, backend, Grafana. Portal auth enforced by the backend middleware; Grafana by Grafana.</p></div>
+      <div class="card"><div class="kicker">Zone 3</div><h4>Data & telemetry</h4><p>Collector, Tempo, Loki, Prometheus, Postgres, Redis on the bridge network; ClickHouse on a remote host.</p></div>
+    </div>
+
+    <h3 id="egress">Egress dependencies</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>From</th><th>To</th><th>Port</th><th>When</th><th>If unreachable</th></tr></thead>
+      <tbody>
+        <tr><td>otel-collector</td><td>ClickHouse host (<code>CLICKHOUSE_ENDPOINT</code>)</td><td>9000/tcp</td><td>Continuous</td><td>Retries up to 5 min, then drops batches; Grafana path unaffected. ClickHouse runs on a separate VM</td></tr>
+        <tr><td>aiops-backend</td><td>ClickHouse host (<code>CLICKHOUSE_HOST</code>)</td><td>8123/tcp</td><td>Every portal query, every monitor tick</td><td>Pages error; monitors go to <code>error</code> state (no alert)</td></tr>
+        <tr><td>aiops-backend</td><td>generativelanguage.googleapis.com</td><td>443</td><td>Chat, summary, RCA</td><td>Chat fails; RCA falls back to rules</td></tr>
+        <tr><td>aiops-backend</td><td>Webhook URL(s)</td><td>443</td><td>Incident state changes</td><td><code>notification.failed</code> event; evaluation continues</td></tr>
+        <tr><td>aiops-backend</td><td>Synthetic check URLs</td><td>any HTTP(S)</td><td>Per check interval (≥ 30 s)</td><td>Check fails; can drive a synthetic monitor</td></tr>
+        <tr><td>host Caddy</td><td>Let's Encrypt ACME</td><td>443</td><td>Issue / renew</td><td>Certificates expire after 90 days</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="variants">
+    <h2>Deployment variants</h2>
+    <div class="tabs" id="variantTabs">
+      <div class="tabpanel" data-label="Deployed host (current)">
+<pre><code>cd /home/wandhi/aiops
+docker compose -p aiops -f compose.recovered.json up -d --no-build --pull never</code></pre>
+        <ul>
+          <li>Runs on VM <code>crm-ai-beta-jumper</code> since 16 Nov 2026, with the AIOps state, Grafana database, telemetry volumes and credentials recovered from the previous VM.</li>
+          <li><code>compose.recovered.json</code> is a resolved Compose file that holds its environment inline, including secrets. It is not committed to git; keep it that way, and keep it off shared drives.</li>
+          <li>No proxy container: the host Caddy (<code>/etc/caddy/Caddyfile</code>) owns 80/443 and forwards to <code>127.0.0.1:13001</code> and <code>127.0.0.1:13000</code>.</li>
+          <li>Images are pinned to <code>aiops-recovery/*:20261116</code> tags (frontend <code>20261119-landing</code>, payment <code>20261116-fixed</code>). Nothing is built or pulled at start.</li>
+          <li>ClickHouse stays on the external Airflow VM.</li>
+        </ul>
+        <div class="callout warn"><p>Do not start <code>compose.deployment.yaml</code> on this VM: its proxy and published ports clash with the host Caddy and the loopback bindings. It is kept as a source reference, as described in <code>RECOVERY.md</code>.</p></div>
+      </div>
+      <div class="tabpanel" data-label="Standalone / local">
+        <pre><code>docker compose -f compose.yaml up --build -d</code></pre>
+        <ul>
+          <li>Starts a local <code>clickhouse</code> container with its own volume.</li>
+          <li>No TLS; open the portal at <code>http://localhost:3001</code> with <code>PORTAL_COOKIE_SECURE=false</code>, Grafana at <code>:3000</code>, API docs at <code>:8080/docs</code>.</li>
+          <li>Builds everything, including the backend (Prophet + CmdStan take a while).</li>
+        </ul>
+        <div class="callout warn"><p>Never run both variants on the same host: they publish the same ports.</p></div>
+      </div>
+      <div class="tabpanel" data-label="Portal only">
+        <pre><code>cd portal && docker compose up -d --build</code></pre>
+        <p><code>portal/docker-compose.yml</code> runs only the backend and frontend on their own network, reading <code>../.env</code>. Useful for UI or API work against an existing ClickHouse. Both containers restart <code>unless-stopped</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">← <a href="architecture.html">Architecture</a> · Next: <a href="hld.html">High-level design →</a></div>
+</main>
+</div>
+</body>
+</html>

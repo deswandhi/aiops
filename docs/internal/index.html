@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops Internal Docs</title>
+<meta name="description" content="Architecture, topology, high-level design, low-level design and operating guidance for the Sahabat Ops AIOps platform.">
+<link rel="stylesheet" href="../assets/docs.css">
+<script src="model.js"></script>
+<script src="../assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Sahabat Ops · Internal · sign-in required</div>
+    <h1>Internal documentation</h1>
+    <p>One VM runs the whole stack: the OpenTelemetry demo services, the telemetry pipeline, Grafana, and the Sahabat Ops portal with its AI and incident-response features. These pages describe how it is built, how it is wired, and how to run it. They contain infrastructure details and known risks, so they are for the team only; do not share them outside. Every box in a diagram can be clicked for details, and the runtime flows can be stepped through.</p>
+    <p><a href="https://aiops.iohtechco.com/">Product homepage</a> · <a href="https://aiops.iohtechco.com/login">Sign in to the portal</a> · <a href="https://grafana.aiops.iohtechco.com/">Grafana</a></p>
+    <div class="meta">
+      <span class="pill">As of <b>19 Nov 2026</b></span>
+      <span class="pill">Source <b>main @ 687e969 + working tree</b></span>
+      <span class="pill">Portal API <b>v2.0.0</b></span>
+      <span class="pill">Host <b>crm-ai-beta-jumper</b></span>
+    </div>
+  </div>
+
+  <section class="doc" id="documents">
+    <h2>Documents</h2>
+    <p class="lead">Start with Architecture for the big picture, then go deeper as needed. What the product does is in the <a href="../index.html">public documentation</a>.</p>
+    <div class="grid navcards">
+      <a class="card" href="architecture.html"><div class="kicker">1 · Why and what</div><h3>Architecture</h3><p>System context, logical layers, capability map, principles and design decisions.</p></a>
+      <a class="card" href="topology.html"><div class="kicker">2 · Where</div><h3>Topology</h3><p>Software topology (containers, images, versions) and network topology (domains, ports, exposure, egress).</p></a>
+      <a class="card" href="hld.html"><div class="kicker">3 · How it works</div><h3>High-level design</h3><p>Subsystems, interactive runtime flows, data design, security model, quality attributes.</p></a>
+      <a class="card" href="lld.html"><div class="kicker">4 · Exactly how</div><h3>Low-level design</h3><p>Modules, searchable API catalogue, schemas, algorithms with calculators, config reference.</p></a>
+      <a class="card" href="guidance.html"><div class="kicker">5 · Doing it</div><h3>Operations guidance</h3><p>Deploy, operate, troubleshoot, onboard a service, harden, and the roadmap.</p></a>
+      <a class="card" href="engineering.html"><div class="kicker">6 · Why the numbers</div><h3>Engineering notes</h3><p>Design decisions, seeded defaults, findings and their status, next steps.</p></a>
+      <a class="card" href="deck/Sahabat-Ops-Technical-Deck.pptx" download><div class="kicker">Download</div><h3>Technical deck</h3><p>27 slides for architects and engineers: architecture, AI engine, evaluator, security. PowerPoint, 3.2 MB.</p></a>
+    </div>
+  </section>
+
+  <section class="doc" id="glance">
+    <h2>At a glance</h2>
+    <div class="grid">
+      <div class="card stat"><b>14</b><span>containers on the deployed host, behind the host Caddy (ClickHouse is external)</span></div>
+      <div class="card stat"><b>3</b><span>signals: traces, metrics, logs — via OTLP</span></div>
+      <div class="card stat"><b>2</b><span>stores for telemetry: ClickHouse (portal) and Prometheus/Tempo/Loki (Grafana)</span></div>
+      <div class="card stat"><b>54</b><span>REST endpoints under <code>/api</code></span></div>
+      <div class="card stat"><b>17</b><span>portal pages in 5 groups: Overview, Observe, AI Insights, Respond, Govern</span></div>
+      <div class="card stat"><b>60 s</b><span>monitor and synthetic-check evaluation cycle</span></div>
+    </div>
+    <div data-diagram="context"></div>
+  </section>
+
+  <section class="doc" id="summary">
+    <h2>One-paragraph summary</h2>
+    <div class="card">
+      <p>Instrumented services send OTLP to an <b>OpenTelemetry Collector</b>, which writes every signal twice: to <b>ClickHouse</b> (the portal's warehouse, on a separate host) and to <b>Tempo, Loki and Prometheus</b> (for <b>Grafana</b>). The host <b>Caddy</b> terminates TLS for <code>aiops.iohtechco.com</code> and <code>grafana.aiops.iohtechco.com</code> and forwards to loopback ports. The portal is a static <b>Next.js</b> app served by <b>nginx</b>, with a public product homepage at <code>/</code> and the workspace at <code>/login</code>; which proxies <code>/api</code> to a <b>FastAPI</b> backend. The backend reads ClickHouse with read-only, parameterized queries, keeps monitors, incidents, SLOs, synthetic checks and the audit trail in <b>SQLite</b>, runs a 60-second evaluator that converges alerts into incidents and calls <b>Slack-compatible webhooks</b>, and uses <b>Gemini</b> for chat, summaries and RCA narration.</p>
+    </div>
+  </section>
+
+  <section class="doc" id="readers">
+    <h2>Where to look</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>If you are…</th><th>Read</th></tr></thead>
+      <tbody>
+        <tr><td>Presenting the product to customers</td><td>Public <a href="../capabilities.html">Capabilities</a> and <a href="../resources.html#decks">Sales deck</a>; <a href="deck/Sahabat-Ops-Technical-Deck.pptx">Technical deck</a> for technical audiences</td></tr>
+        <tr><td>New to the platform</td><td><a href="architecture.html">Architecture</a> → <a href="hld.html#flows">HLD runtime flows</a></td></tr>
+        <tr><td>Network / security reviewer</td><td><a href="topology.html#network">Network topology</a>, <a href="hld.html#security">Security model</a>, <a href="guidance.html#harden">Hardening checklist</a></td></tr>
+        <tr><td>Developer changing the backend or UI</td><td><a href="lld.html">LLD</a>: API catalogue, schemas, algorithms</td></tr>
+        <tr><td>On call / operating the VM</td><td><a href="guidance.html#deploy">Deploy</a>, <a href="guidance.html#operate">Operate</a> and <a href="guidance.html#troubleshoot">Troubleshooting</a></td></tr>
+        <tr><td>Onboarding a new application</td><td><a href="guidance.html#onboard">Onboard a service</a></td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout">
+      <p><b>Related files.</b> <code>RECOVERY.md</code> records the move to this VM. <code>README.md</code> and <code>portal/README.md</code> hold the short run instructions. The TrueWatch mapping is on the public <a href="../capabilities.html#alignment">Capabilities</a> page; the reasoning behind it is in <a href="engineering.html">Engineering notes</a>.</p>
+    </div>
+  </section>
+
+  <div class="footer">Generated from the repository source (compose files, Caddyfile, observability configs, portal/backend and portal/frontend). Diagrams and component details live in <code>docs/assets/model.js</code>; update that one file when the topology changes.</div>
+</main>
+</div>
+</body>
+</html>

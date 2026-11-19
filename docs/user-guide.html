@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops User Guide</title>
+<meta name="description" content="How to sign in to Sahabat Ops, find your way around, handle an incident and create monitors, SLOs and synthetic checks.">
+<link rel="stylesheet" href="assets/docs.css">
+<script src="assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Public document 2 of 3</div>
+    <h1>User guide</h1>
+    <p>Everything a portal user needs day to day: signing in, the layout of the workspace, handling an incident, and setting up monitors, SLOs and checks.</p>
+  </div>
+
+  <section class="doc" id="signin">
+    <h2>Sign in</h2>
+    <ol class="steps">
+      <li>Open <a href="https://aiops.iohtechco.com/login">aiops.iohtechco.com/login</a>, or click <b>Sign in</b> on the <a href="https://aiops.iohtechco.com/">homepage</a>.</li>
+      <li>Enter the username and password your portal administrator gave you.</li>
+      <li>The workspace opens on the Command Center. Your session lasts until you click <b>Sign out</b> in the bar at the top, or until it expires.</li>
+    </ol>
+    <div class="grid two">
+      <div class="card"><h4>Admin</h4><p>Can create and change monitors, SLOs, synthetic checks and incidents, run root cause analysis, and review security settings.</p></div>
+      <div class="card"><h4>Viewer</h4><p>Can see every page and run searches, but cannot change anything. Good for stakeholders and wall screens.</p></div>
+    </div>
+    <p class="sm">Too many failed sign-ins lock the form for a few minutes. Every sign-in attempt is recorded in the audit trail.</p>
+  </section>
+
+  <section class="doc" id="layout">
+    <h2>Find your way around</h2>
+    <p>The menu on the left groups pages into Overview, Observe, AI Insights, Respond and Govern. Most pages link to each other: from a service you can open its traces, from a trace its logs, from an incident the failing service. See the <a href="capabilities.html#tour">product tour</a> for a screen of each page.</p>
+    <div class="callout"><p><b>Tip.</b> Each AI page has a help button that explains what the model does and how to read its output.</p></div>
+  </section>
+
+  <section class="doc" id="incident-flow">
+    <h2>Handle an incident</h2>
+    <ol class="steps">
+      <li><b>Notice.</b> A chat notification arrives, or the Command Center shows an active incident.</li>
+      <li><b>Acknowledge.</b> Respond → Incidents → open it → set status <i>acknowledged</i> and assign yourself (admin). The team channel is notified.</li>
+      <li><b>Analyse.</b> Click <i>Analyse</i> for root cause analysis: likely origin, failing operations and error-log patterns, explained in plain language.</li>
+      <li><b>Drill down.</b> Follow links to Services (APM), Traces (waterfall) and Logs (filtered by trace). Diagnostic shows how errors spread between services; Events shows recent deployments.</li>
+      <li><b>Record.</b> Add notes as you go; they appear on the incident timeline.</li>
+      <li><b>Resolve.</b> When the monitors recover, the incident resolves itself. If you resolve it by hand while a monitor still fires, a new incident opens on the next check.</li>
+    </ol>
+    <p class="sm">All alerts on the same service join one open incident, so a single problem does not flood you with tickets.</p>
+  </section>
+
+  <section class="doc" id="create">
+    <h2>Create monitors, SLOs and checks</h2>
+    <p class="sm">Admin role required.</p>
+    <div class="grid two">
+      <div class="card"><h4>Monitor</h4><p>Respond → Monitors → New. Choose a kind (error rate, latency, log count, metric or synthetic), a service and a threshold, then click <b>Preview</b> to see the current value before saving. Add a webhook to send this monitor&#39;s incidents to a specific channel. Keep one service per monitor.</p></div>
+      <div class="card"><h4>SLO</h4><p>Respond → SLOs → New. Pick availability or latency, optionally an operation, a target and a window. The page shows how much error budget is left and how fast it is being used.</p></div>
+      <div class="card"><h4>Synthetic check</h4><p>Observe → Synthetics → New. Enter a URL, the expected status, optional text the body must contain, and an interval of at least 30 s. Then create a <i>synthetic</i> monitor on it to get incidents when it fails.</p></div>
+      <div class="card"><h4>Ask the chat</h4><p>AI Insights → AIOps Chat. Ask, for example, “error rate per service in the last hour”. Expand the details to see the read-only query that answered it.</p></div>
+    </div>
+  </section>
+
+  <section class="doc" id="deployments">
+    <h2>Show deployments next to alerts</h2>
+    <p>Your release pipeline can record each deployment as an event, so it appears on the Events page and incident timelines next to the alerts it may have caused. Ask the platform team to connect your pipeline.</p>
+  </section>
+
+  <section class="doc" id="onboard">
+    <h2>Add your own service</h2>
+    <p>Any service instrumented with OpenTelemetry can send its traces, metrics and logs to Sahabat Ops, and it then appears in Services, Traces and Logs automatically. Contact the platform team to arrange the connection.</p>
+  </section>
+
+  <section class="doc" id="help">
+    <h2>Getting help</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Problem</th><th>What to do</th></tr></thead>
+      <tbody>
+        <tr><td>Cannot sign in</td><td>Check the username and password; after several failures wait five minutes. Still failing: contact your portal administrator.</td></tr>
+        <tr><td>Signed out unexpectedly</td><td>The platform was updated or restarted. Sign in again.</td></tr>
+        <tr><td>A page shows an error or no data</td><td>Refresh once. If the status in the menu shows a connection problem, tell the platform team.</td></tr>
+        <tr><td>You need admin rights</td><td>Ask your portal administrator.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <div class="footer">← <a href="capabilities.html">Capabilities</a> · Next: <a href="resources.html">Resources →</a></div>
+</main>
+</div>
+</body>
+</html>

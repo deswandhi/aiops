@@ -1,6 +1,26 @@
 aiops.iohtechco.com {
     encode zstd gzip
-    reverse_proxy aiops-frontend:80
+
+    # Platform documentation (docs/ mounted read-only): /docs/ is public,
+    # /docs/internal/ and the technical deck need the docs sign-in.
+    # The live host serves a published copy instead; see docs/publish.sh.
+    redir /docs /docs/ 308
+    redir /docs/internal /docs/internal/ 308
+    handle_path /docs/* {
+        @internal path /internal/* /deck/Sahabat-Ops-Technical-Deck.pptx
+        basic_auth @internal {
+            {$DOCS_USERNAME} {$DOCS_PASSWORD_HASH}
+        }
+        @source path *.md *.pdf *.sh /deck/build/* /deck/ref/*
+        respond @source 404
+        header Cache-Control "no-cache"
+        root * /srv/docs
+        file_server
+    }
+
+    handle {
+        reverse_proxy aiops-frontend:80
+    }
 }
 
 grafana.aiops.iohtechco.com {

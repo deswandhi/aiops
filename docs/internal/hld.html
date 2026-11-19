@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sahabat Ops HLD</title>
+<meta name="description" content="High-level design of the Sahabat Ops AIOps platform: subsystems, runtime flows, data design, interfaces, security model and quality attributes.">
+<link rel="stylesheet" href="../assets/docs.css">
+<script src="model.js"></script>
+<script src="../assets/docs.js"></script>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="On this page"></nav>
+<main>
+  <div class="hero">
+    <div class="eyebrow">Internal document 3 of 6</div>
+    <h1>High-level design</h1>
+    <p>How the subsystems behave and cooperate at runtime, how data is owned and moved, the interfaces between parts, the security model, and the quality attributes the design delivers today.</p>
+  </div>
+
+  <section class="doc" id="subsystems">
+    <h2>Subsystems</h2>
+    <div class="grid two">
+      <div class="card"><div class="kicker">S1 · Edge</div><h4>Caddy (host)</h4><p>systemd service shared with other sites on the VM. Automatic HTTPS, HTTP→HTTPS redirect, HTTP/3, zstd/gzip, basic auth for the internal docs. Forwards to loopback ports. Stateless apart from certificates.</p></div>
+      <div class="card"><div class="kicker">S2 · Portal UI</div><h4>Next.js SPA on nginx</h4><p>A single page (<code>/</code>) with client-side navigation across 17 views. <code>AuthGate</code> checks <code>/api/auth/session</code> before mounting; <code>useApi</code> fetches JSON with optional polling; the role decides which controls are shown (the server enforces it anyway).</p></div>
+      <div class="card"><div class="kicker">S3 · Backend API</div><h4>FastAPI</h4><p>Middleware for auth/RBAC/audit, then 15 routers. Synchronous handlers run in Starlette's thread pool; AI handlers are async and offload heavy work.</p></div>
+      <div class="card"><div class="kicker">S4 · Evaluator</div><h4>Background loop</h4><p>Started in the app lifespan. Runs synthetic checks, monitors, convergence, notifications and housekeeping every 60 s.</p></div>
+      <div class="card"><div class="kicker">S5 · AI analytics</div><h4>ML + LLM</h4><p>Prophet, Isolation Forest, Drain3 and graph analysis run in-process on data pulled from ClickHouse; Gemini handles language tasks.</p></div>
+      <div class="card"><div class="kicker">S6 · Telemetry pipeline</div><h4>OTel Collector</h4><p>OTLP + Prometheus receivers → resource, batch → Tempo, Loki, Prometheus exporter, ClickHouse, debug.</p></div>
+      <div class="card"><div class="kicker">S7 · Visualisation</div><h4>Grafana</h4><p>Provisioned datasources with trace↔log↔metric links and one demo dashboard.</p></div>
+      <div class="card"><div class="kicker">S8 · Demo estate</div><h4>Workloads</h4><p>Three services, Postgres, Redis, and a load generator that cycles through five traffic patterns.</p></div>
+    </div>
+  </section>
+
+  <section class="doc" id="flows">
+    <h2>Runtime flows</h2>
+    <p class="lead">Choose a flow under the diagram and press <b>Play</b> or <b>Next</b>. Each step highlights the components and connections involved.</p>
+    <div data-diagram="hld"></div>
+  </section>
+
+  <section class="doc" id="data">
+    <h2>Data design</h2>
+    <h3 id="ownership">Data ownership</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Data</th><th>Store</th><th>Writer</th><th>Readers</th><th>Retention</th></tr></thead>
+      <tbody>
+        <tr><td>Traces, logs, metrics (SQL)</td><td>ClickHouse <code>otel</code></td><td>Collector</td><td>Backend (read-only)</td><td>3 days (live table TTL)</td></tr>
+        <tr><td>Traces (Grafana)</td><td>Tempo</td><td>Collector</td><td>Grafana</td><td>48 h</td></tr>
+        <tr><td>Metrics (Grafana)</td><td>Prometheus</td><td>Prometheus scrapes; Tempo remote-writes</td><td>Grafana</td><td>15 d (default)</td></tr>
+        <tr><td>Logs (Grafana)</td><td>Loki</td><td>Collector</td><td>Grafana</td><td>Unbounded (not configured)</td></tr>
+        <tr><td>Monitors, SLOs, synthetic checks</td><td>SQLite</td><td>Admins via API; seeded on first start</td><td>Backend</td><td>Until deleted</td></tr>
+        <tr><td>Incidents, notes (as events)</td><td>SQLite</td><td>Evaluator, admins</td><td>Backend</td><td>Until deleted (events linked to incidents are kept)</td></tr>
+        <tr><td>Events without incident</td><td>SQLite</td><td>Evaluator, CI/CD, users</td><td>Backend</td><td>30 days</td></tr>
+        <tr><td>Synthetic results</td><td>SQLite</td><td>Evaluator</td><td>Backend</td><td>7 days</td></tr>
+        <tr><td>Audit trail</td><td>SQLite</td><td>Middleware, login</td><td>Security page</td><td>Not pruned</td></tr>
+        <tr><td>Sessions</td><td>Backend memory</td><td>Login</td><td>Middleware</td><td>8 h or restart</td></tr>
+        <tr><td>Orders</td><td>Postgres (no volume)</td><td>order-service</td><td>—</td><td>Container lifetime</td></tr>
+      </tbody>
+    </table></div>
+
+    <h3 id="routing">Telemetry routing matrix</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Signal</th><th>Receivers</th><th>Processors</th><th>Tempo</th><th>Loki</th><th>Prometheus</th><th>ClickHouse</th><th>debug</th></tr></thead>
+      <tbody>
+        <tr><td><b>Traces</b></td><td>otlp</td><td>resource, batch</td><td>✔ OTLP gRPC</td><td></td><td>via Tempo span-metrics</td><td>✔ otel_traces</td><td>✔</td></tr>
+        <tr><td><b>Metrics</b></td><td>otlp, prometheus (node-exporter)</td><td>resource, batch</td><td></td><td></td><td>✔ exporter :8889 (namespace <code>demo</code>)</td><td>✔ otel_metrics_*</td><td>✔</td></tr>
+        <tr><td><b>Logs</b></td><td>otlp</td><td>resource, batch</td><td></td><td>✔ push API</td><td></td><td>✔ otel_logs</td><td>✔</td></tr>
+      </tbody>
+    </table></div>
+    <p class="sm">Prometheus additionally scrapes order/inventory/payment <code>/metrics</code> and Tempo directly every 15 s.</p>
+  </section>
+
+  <section class="doc" id="interfaces">
+    <h2>Interfaces</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>Interface</th><th>Provider → consumer</th><th>Protocol / format</th><th>Contract</th></tr></thead>
+      <tbody>
+        <tr><td>IF-01</td><td>Telemetry ingest</td><td>Apps → collector</td><td>OTLP gRPC 4317 / HTTP 4318</td><td>OTel semantic conventions; <code>service.name</code> resource attribute required for service views</td></tr>
+        <tr><td>IF-02</td><td>Telemetry store</td><td>Collector → ClickHouse</td><td>Native TCP 9000</td><td>clickhouse exporter schema (otel_traces, otel_logs, otel_metrics_*)</td></tr>
+        <tr><td>IF-03</td><td>Telemetry query</td><td>Backend → ClickHouse</td><td>HTTP 8123, server-side params</td><td><code>readonly=1</code>, 20 s, 10 000 rows</td></tr>
+        <tr><td>IF-04</td><td>Portal REST API</td><td>Backend → UI, CI/CD</td><td>HTTPS JSON under <code>/api</code></td><td>OpenAPI at <code>/docs</code>; see <a href="lld.html#api">API catalogue</a></td></tr>
+        <tr><td>IF-05</td><td>Incident notification</td><td>Backend → webhook</td><td>HTTPS POST JSON</td><td><code>{text, action, incident:{id,title,service,severity,status,alert_count,opened_at,resolved_at}}</code></td></tr>
+        <tr><td>IF-06</td><td>LLM</td><td>Backend → Gemini</td><td>HTTPS REST <code>generateContent</code></td><td>gemini-2.5-flash; API key in query string</td></tr>
+        <tr><td>IF-07</td><td>Change events</td><td>CI/CD → backend</td><td><code>POST /api/events</code></td><td><code>type</code> matches <code>^[a-z0-9_.-]{1,64}$</code>, default <code>change.deployment</code></td></tr>
+        <tr><td>IF-08</td><td>Grafana datasources</td><td>Tempo/Prometheus/Loki → Grafana</td><td>HTTP (proxy access)</td><td>Provisioned UIDs <code>tempo</code>, <code>prometheus</code>, <code>loki</code></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="security">
+    <h2>Security model</h2>
+    <div class="grid two">
+      <div class="card">
+        <h4>Authentication</h4>
+        <ul>
+          <li>Two accounts from env vars: admin (<code>PORTAL_USERNAME</code>) and optional viewer.</li>
+          <li>Constant-time compare of SHA-256 digests; missing credentials disable login (503).</li>
+          <li>10 attempts / 5 min per client address. Behind nginx all users share one address, so the limit is effectively global.</li>
+          <li>Token: 32 random bytes; cookie <code>aiops_session</code>, HttpOnly, SameSite=Strict, Secure (configurable), path <code>/api</code>, 8 h.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Authorisation</h4>
+        <ul>
+          <li>All <code>/api/*</code> need a session except login, session, logout.</li>
+          <li>GET/HEAD/OPTIONS: any role.</li>
+          <li>Other methods: admin only, except three read-only POSTs open to viewers: <code>/api/chatbot/chat</code>, <code>/api/diagnostic/summarize</code>, <code>/api/monitors/preview</code>.</li>
+          <li>Writes require an Origin header equal to the request host (or none).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Data protection</h4>
+        <ul>
+          <li>Masking of log bodies and attributes in explorers (<code>MASK_SENSITIVE_DATA</code>).</li>
+          <li>Scanner reports sensitive data found in recent telemetry.</li>
+          <li>LLM output and user text are HTML-escaped.</li>
+          <li>Secrets only in <code>.env</code> (git-ignored), passed to the containers that need them.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h4>Query safety and audit</h4>
+        <ul>
+          <li>New queries: bound parameters, readonly, limits.</li>
+          <li>LLM SQL: single SELECT/WITH, forbidden keywords and table functions rejected, then readonly.</li>
+          <li>Audit row for every non-GET API call (with status) and every login attempt, including 403s.</li>
+        </ul>
+      </div>
+    </div>
+    <h3 id="threats">Threats and mitigations</h3>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Threat</th><th>Mitigation in place</th><th>Residual risk</th></tr></thead>
+      <tbody>
+        <tr><td>Credential stuffing on login</td><td>Rate limit, constant-time compare, audit</td><td><span class="tag t-partial">Medium</span> shared accounts, no MFA/SSO</td></tr>
+        <tr><td>CSRF</td><td>SameSite=Strict cookie + Origin check on writes</td><td><span class="tag t-ok">Low</span></td></tr>
+        <tr><td>SQL injection / LLM prompt injection to SQL</td><td>Parameter binding, validator, <code>readonly=1</code>, limits</td><td><span class="tag t-partial">Low–medium</span> legacy AI helpers use f-strings with server-side constants</td></tr>
+        <tr><td>XSS via telemetry or LLM output</td><td>React escaping; backend escapes chat HTML</td><td><span class="tag t-ok">Low</span></td></tr>
+        <tr><td>Direct access to unauthenticated stores</td><td>VPC firewall (outside repo)</td><td><span class="tag t-gap">High until verified</span> ports on 0.0.0.0</td></tr>
+        <tr><td>Telemetry poisoning via OTLP</td><td>None</td><td><span class="tag t-gap">High if 4317/4318 reachable</span></td></tr>
+        <tr><td>Public Grafana read access</td><td>Viewer role only</td><td><span class="tag t-partial">Medium</span> anonymous access on a public domain</td></tr>
+        <tr><td>Sensitive data sent to the LLM</td><td>Masking in explorers only</td><td><span class="tag t-partial">Medium</span> prompts include raw rows and log patterns</td></tr>
+        <tr><td>SSRF via synthetic checks</td><td>Admin-only, http(s) URLs only</td><td><span class="tag t-partial">Medium</span> can reach internal names by design</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="quality">
+    <h2>Quality attributes</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Attribute</th><th>How the design addresses it today</th><th>Limit</th></tr></thead>
+      <tbody>
+        <tr><td>Availability</td><td>Collector retries ClickHouse for 5 min; notification failures never stop evaluation; RCA works without Gemini</td><td>Single VM, no restart policy on most containers, no HA</td></tr>
+        <tr><td>Performance</td><td>ClickHouse does aggregation; queries capped at 20 s and 10 000 rows; UI polls at 30–60 s</td><td>Prophet fits are CPU-heavy on 2 vCPUs</td></tr>
+        <tr><td>Scalability</td><td>Collector and ClickHouse scale independently of the portal</td><td>Backend fixed at one process</td></tr>
+        <tr><td>Security</td><td>See security model</td><td>Shared accounts; exposed ports</td></tr>
+        <tr><td>Maintainability</td><td>Routers by capability; 22 unit tests (masking, query guard, convergence, roles, API workflow) with in-memory store, no ClickHouse needed</td><td>Original AI pages hard-code demo names</td></tr>
+        <tr><td>Observability of the platform</td><td>Collector self-metrics on :8888; <code>/api/health</code> checks ClickHouse; audit and event tables</td><td>Backend itself is not OTel-instrumented</td></tr>
+        <tr><td>Portability</td><td>Any OTLP source works with the newer pages; Compose only</td><td>No Kubernetes manifests</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="doc" id="ui">
+    <h2>Portal information architecture</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Group</th><th>Page</th><th>Main API</th><th>What the user gets</th></tr></thead>
+      <tbody>
+        <tr><td>Public</td><td>Homepage <code>/</code></td><td>—</td><td>What the product is, menu (Home, Product, Solutions, Services, Resources, Contact), sign-in links</td></tr>
+        <tr><td>Public</td><td>Sign-in <code>/login</code></td><td>/auth/session, /auth/login</td><td>Login form; after sign-in the workspace below opens at the same URL</td></tr>
+        <tr><td>Overview</td><td>Command Center</td><td>apm/services, incidents?status=active, slos, synthetics, infra/hosts, events</td><td>Health of everything; refreshes every 30–60 s</td></tr>
+        <tr><td rowspan="6">Observe</td><td>Services (APM)</td><td>/apm/services, /apm/services/{s}</td><td>RED per service, operations, dependencies, errors</td></tr>
+        <tr><td>Traces</td><td>/explorer/traces, /explorer/traces/{id}</td><td>Search, waterfall</td></tr>
+        <tr><td>Logs</td><td>/explorer/logs</td><td>Search, facets, histogram, masked</td></tr>
+        <tr><td>Metrics</td><td>/explorer/metrics/names, /series</td><td>Any metric, with counter rates</td></tr>
+        <tr><td>Infrastructure</td><td>/infra/hosts</td><td>CPU, memory, disk, load, network</td></tr>
+        <tr><td>Synthetics</td><td>/synthetics</td><td>Uptime and latency per check</td></tr>
+        <tr><td rowspan="4">AI Insights</td><td>Predictive</td><td>/predictive/*</td><td>24 h forecasts of memory, CPU, traffic</td></tr>
+        <tr><td>Detective</td><td>/detective/*</td><td>Anomalies, log patterns, trace shapes</td></tr>
+        <tr><td>Diagnostic</td><td>/diagnostic/*</td><td>Causal graph, correlation, AI summary</td></tr>
+        <tr><td>AIOps Chat</td><td>/chatbot/chat</td><td>Ask in natural language</td></tr>
+        <tr><td rowspan="4">Respond</td><td>Incidents</td><td>/incidents, /incidents/{id}/rca</td><td>Lifecycle, timeline, notes, RCA</td></tr>
+        <tr><td>Monitors</td><td>/monitors, /monitors/preview</td><td>Define, preview, evaluate</td></tr>
+        <tr><td>SLOs</td><td>/slos</td><td>Error budget and burn</td></tr>
+        <tr><td>Events</td><td>/events</td><td>Unified stream</td></tr>
+        <tr><td rowspan="2">Govern</td><td>Security</td><td>/security/scan, /rules, /audit</td><td>Scanner, rules, audit trail</td></tr>
+        <tr><td>Data Usage</td><td>/usage</td><td>Volume, compression, TTL</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <div class="footer">← <a href="topology.html">Topology</a> · Next: <a href="lld.html">Low-level design →</a></div>
+</main>
+</div>
+</body>
+</html>
