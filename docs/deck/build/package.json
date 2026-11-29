@@ -1,7 +1,7 @@
 {
-  "name": "sahabat-ops-decks",
+  "name": "tando-decks",
   "private": true,
-  "description": "Builds the Sahabat Ops sales and technical decks and recaptures their live screens",
+  "description": "Builds the Tando sales and technical decks and recaptures their live screens",
   "scripts": {
     "capture": "node capture.js shots && node capture2.js shots && python3 crop.py shots ../assets",
     "build": "node sales.js && node tech.js"

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sahabat Ops Engineering Notes</title>
+<title>Tando Engineering Notes</title>
 <meta name="description" content="Design decisions behind the portal's numbers, seeded defaults, findings and next steps.">
 <link rel="stylesheet" href="../assets/docs.css">
 <script src="model.js"></script>
@@ -64,7 +64,7 @@
     <ol class="timeline">
       <li><time>19 Nov 2026</time><h4 style="margin:2px 0">Homepage, docs split</h4><p>Frontend image <code>aiops-recovery/aiops-frontend:20261119-landing</code>: product homepage at <code>/</code>, portal at <code>/login</code>, nginx <code>$uri.html</code> routing. Docs split into public (<code>/docs/</code>) and internal (<code>/docs/internal/</code>, Caddy basic auth). The doubled-<code>$</code> bcrypt hash that blocked every docs login was removed.</p></li>
       <li><time>16 Nov 2026</time><h4 style="margin:2px 0">Recovered on crm-ai-beta-jumper</h4><p>State, Grafana DB, telemetry volumes and credentials recovered from the previous VM. Host Caddy replaces the proxy container; portal and Grafana bound to <code>127.0.0.1:13001</code>/<code>13000</code>; nothing else published; <code>restart: unless-stopped</code> everywhere. Payment metric unit fixed. Decks produced. See <code>RECOVERY.md</code>.</p></li>
-      <li><time>9 Oct 2026</time><h4 style="margin:2px 0">HTTPS domains and docs</h4><p>Caddy in front of <code>aiops.iohtechco.com</code> and <code>grafana.aiops.iohtechco.com</code>; architecture, topology, HLD, LLD and guidance written.</p></li>
+      <li><time>9 Oct 2026</time><h4 style="margin:2px 0">HTTPS domains and docs</h4><p>Caddy in front of <code>tando.iohtechco.com</code> and <code>grafana.aiops.iohtechco.com</code>; architecture, topology, HLD, LLD and guidance written.</p></li>
       <li><time>Oct 2026</time><h4 style="margin:2px 0">TrueWatch-aligned platform</h4><p>Observe, Respond and Govern pages, SQLite platform store, evaluator, RBAC and audit added to the original AI views.</p></li>
     </ol>
   </section>

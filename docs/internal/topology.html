@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sahabat Ops Topology</title>
-<meta name="description" content="Software and network topology of the Sahabat Ops AIOps platform: containers, images, ports, domains, exposure and egress.">
+<title>Tando Topology</title>
+<meta name="description" content="Software and network topology of the Tando AIOps platform: containers, images, ports, domains, exposure and egress.">
 <link rel="stylesheet" href="../assets/docs.css">
 <script src="model.js"></script>
 <script src="../assets/docs.js"></script>
@@ -131,11 +131,11 @@
     <div class="table-wrap"><table>
       <thead><tr><th>Name</th><th>Resolves to</th><th>Caddy route</th><th>Backend</th><th>Auth</th></tr></thead>
       <tbody>
-        <tr><td><code>aiops.iohtechco.com</code></td><td>35.219.90.43</td><td><code>/docs/*</code> → files from <code>/var/www/aiops-docs</code> (copy of <code>docs/</code>; .md/.pdf blocked; <code>/docs/</code> public, <code>/docs/internal/</code> basic auth); everything else <code>reverse_proxy 127.0.0.1:13001</code>; zstd/gzip</td><td>nginx: <code>/</code> product homepage, <code>/login</code> portal, other static files; <code>/api/</code> → <code>aiops-backend:8080</code></td><td>Portal session (admin / viewer); <code>/docs/</code>: public; <code>/docs/internal/</code>: basic auth (user <code>docs</code>)</td></tr>
+        <tr><td><code>tando.iohtechco.com</code></td><td>35.219.90.43</td><td><code>/docs/*</code> → files from <code>/var/www/aiops-docs</code> (copy of <code>docs/</code>; .md/.pdf blocked; <code>/docs/</code> public, <code>/docs/internal/</code> basic auth); everything else <code>reverse_proxy 127.0.0.1:13001</code>; zstd/gzip</td><td>nginx: <code>/</code> product homepage, <code>/login</code> portal, other static files; <code>/api/</code> → <code>aiops-backend:8080</code></td><td>Portal session (admin / viewer); <code>/docs/</code>: public; <code>/docs/internal/</code>: basic auth (user <code>docs</code>)</td></tr>
         <tr><td><code>grafana.aiops.iohtechco.com</code></td><td>35.219.90.43</td><td><code>reverse_proxy 127.0.0.1:13000</code>, zstd/gzip</td><td>Grafana</td><td>Anonymous Viewer + admin login</td></tr>
       </tbody>
     </table></div>
-    <p class="sm">Both names must point to this VM, and 80/443 must stay reachable from the internet for certificate issuance and renewal. The same Caddy also serves the CRM sites and <code>sahabat-docs.iohtechco.com</code>, which are not part of Sahabat Ops.</p>
+    <p class="sm">Both names must point to this VM, and 80/443 must stay reachable from the internet for certificate issuance and renewal. The same Caddy also serves the CRM sites and <code>sahabat-docs.iohtechco.com</code>, which are not part of Tando.</p>
 
     <h3 id="ports">Port matrix</h3>
     <div class="filterbar" data-filter-table="#portTable" data-chip-col="5">

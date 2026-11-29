@@ -1,21 +1,21 @@
-// Sahabat Ops technical deck. Screens are live captures from https://aiops.iohtechco.com/ (16 Nov 2026).
+// Tando technical deck. Screens are live captures from https://tando.iohtechco.com/ (16 Nov 2026).
 const path = require('path');
 const { applyTheme } = require(process.env.PPTX_SKILL + '/scripts/apply_theme.js');
 const L = require('./lib');
 const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, callout, numBadge, code } = L;
 
 (async () => {
-  const { pres } = L.newDeck('Sahabat Ops: Technical Deck');
-  const OUT = path.join(__dirname, '..', 'Sahabat-Ops-Technical-Deck.pptx');
+  const { pres } = L.newDeck('Tando: Technical Deck');
+  const OUT = path.join(__dirname, '..', 'Tando-Technical-Deck.pptx');
 
   // 1 Cover
   pres.addSection({ title: 'Opening' });
   await L.cover(pres, {
     section: 'Opening',
     title: 'Technical deep dive: architecture, AI and operations',
-    sub: 'How Sahabat Ops collects, analyses and governs telemetry, for your platform, SRE and security teams',
+    sub: 'How Tando collects, analyses and governs telemetry, for your platform, SRE and security teams',
     chips: ['Architecture', 'AI engine', 'Security', 'Operations'],
-    shot: 'trace-detail.jpg', label: 'Traces › Trace detail', alt: 'Live trace waterfall in Sahabat Ops',
+    shot: 'trace-detail.jpg', label: 'Traces › Trace detail', alt: 'Live trace waterfall in Tando',
     notes: 'Second meeting, technical audience: architects, SRE and platform leads, security. The goal is to show how the platform works underneath, answer the hard questions honestly, and leave with an agreed pilot plan. The screen is a live trace from the running platform.',
   });
 
@@ -105,7 +105,7 @@ const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, cal
     ['Language model', 'Gemini 2.5 Flash, optional (temp 0.1–0.3)'],
     ['Instrumentation', 'OpenTelemetry SDKs, auto-instrumented'],
   ], { table: { x: 6.78, y: 1.9, w: 5.95, colW: [1.9, 4.05], rowH: 0.52 }, fontSize: 12 });
-  text(s, 'Every engine is a mainstream open-source project; the integration, security model and AI layer are what Sahabat Ops adds.', { x: MX, y: 5.85, w: 12, h: 0.35, fontSize: 12, italic: true, color: H.muted });
+  text(s, 'Every engine is a mainstream open-source project; the integration, security model and AI layer are what Tando adds.', { x: MX, y: 5.85, w: 12, h: 0.35, fontSize: 12, italic: true, color: H.muted });
   s.addNotes('Every engine is something your engineers can hire for and find documentation on. Retention values are what the live deployment uses today and are configurable per installation.');
 
   // 7 Telemetry flow
@@ -413,7 +413,7 @@ const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, cal
   // 27 Close
   s = pres.addSlide({ masterName: 'COVER', sectionTitle: 'Pilot' });
   s.addShape('roundRect', { x: MX, y: 0.55, w: 2.75, h: 1.05, rectRadius: 0.12, fill: { color: H.white }, line: { color: H.white, width: 0 } });
-  s.addImage({ path: path.join(__dirname, '..', 'assets', 'sahabat-ops.png'), x: MX + 0.2, y: 0.55 + (1.05 - 2.35 * 328 / 1434) / 2, w: 2.35, h: 2.35 * 328 / 1434, altText: 'Sahabat Ops logo' });
+  s.addImage({ path: path.join(__dirname, '..', 'assets', 'tando.png'), x: MX + 0.2, y: 0.55 + (1.05 - 2.35 * 328 / 1434) / 2, w: 2.35, h: 2.35 * 328 / 1434, altText: 'Tando logo' });
   text(s, 'What we need from your team to start', { x: MX, y: 1.95, w: 6.4, h: 1.3, fontSize: 34, bold: true, color: H.white });
   [['Services', '2–3 services and owners to instrument'], ['Network', 'Where OTLP may flow; DNS and TLS names'], ['Environment', 'Hosted, your VM or private cloud, and sizing'],
     ['Channel', 'A chat webhook for incident notifications'], ['Security review', 'Your checklist and a test window']].forEach(([t, d], i) => {

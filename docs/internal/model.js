@@ -5,8 +5,8 @@
    /etc/caddy/Caddyfile, observability/*, and portal/* as of 2026-11-19. */
 window.COMPONENTS = {
   /* ── people and external systems ── */
-  browser: { name: "Portal users (browser)", type: "Actor", role: "SREs and NOC staff sign in to the Sahabat Ops portal. <b>admin</b> can change monitors, incidents, SLOs and checks; <b>viewer</b> is read-only.",
-    tech: "Any modern browser", network: "HTTPS to aiops.iohtechco.com and grafana.aiops.iohtechco.com" },
+  browser: { name: "Portal users (browser)", type: "Actor", role: "SREs and NOC staff sign in to the Tando portal. <b>admin</b> can change monitors, incidents, SLOs and checks; <b>viewer</b> is read-only.",
+    tech: "Any modern browser", network: "HTTPS to tando.iohtechco.com and grafana.aiops.iohtechco.com" },
   cicd: { name: "CI/CD pipeline", type: "Actor", role: "Marks deployments and changes on the event stream with <code>POST /api/events</code> so they appear next to alerts.",
     network: "HTTPS through Caddy", config: "Needs an admin session cookie (there are no API tokens yet)." },
   letsencrypt: { name: "Let's Encrypt (ACME)", type: "External service", role: "Issues and renews the TLS certificates Caddy serves for both domains.",
@@ -23,7 +23,7 @@ window.COMPONENTS = {
     config: "<code>CLICKHOUSE_USER</code>, <code>CLICKHOUSE_PASSWORD</code>", notes: "Traffic between the VM and the external ClickHouse host leaves the Docker network. Confirm it is on a private network or firewalled to this VM only.", risk: true },
 
   /* ── edge & presentation ── */
-  caddy: { name: "Caddy reverse proxy (host)", type: "systemd service · edge", role: "Runs on the VM itself, not in Docker. Terminates TLS, compresses responses (zstd/gzip) and routes by host name: <code>aiops.iohtechco.com → 127.0.0.1:13001</code> (aiops-frontend; <code>/docs/*</code> → these docs from <code>/var/www/aiops-docs</code>; <code>/docs/internal/*</code> behind basic auth), <code>grafana.aiops.iohtechco.com → 127.0.0.1:13000</code> (Grafana).",
+  caddy: { name: "Caddy reverse proxy (host)", type: "systemd service · edge", role: "Runs on the VM itself, not in Docker. Terminates TLS, compresses responses (zstd/gzip) and routes by host name: <code>tando.iohtechco.com → 127.0.0.1:13001</code> (aiops-frontend; <code>/docs/*</code> → these docs from <code>/var/www/aiops-docs</code>; <code>/docs/internal/*</code> behind basic auth), <code>grafana.aiops.iohtechco.com → 127.0.0.1:13000</code> (Grafana).",
     tech: "Caddy v2.11.2", ports: "80, 443/tcp, 443/udp (HTTP/3) on the host", source: "/etc/caddy/Caddyfile (managed on the host, outside the repo)", data: "Certificates in /var/lib/caddy",
     notes: "Shared with other sites on this VM (CRM and sahabat-docs.iohtechco.com). Reload with <code>sudo systemctl reload caddy</code> after <code>caddy validate</code>; a bad config affects every site." },
   portal: { name: "Portal UI (aiops-frontend)", type: "Container · presentation", role: "Next.js 16 / React 19 app exported as static files and served by nginx. <code>/</code> is the public product homepage; <code>/login</code> is the signed-in portal. nginx also proxies <code>/api/*</code> to the backend so UI and API share one origin (required by the cookie and origin checks).",
@@ -36,7 +36,7 @@ window.COMPONENTS = {
     notes: "Anonymous Viewer access is on, and the domain is public. Anyone who can reach it can read dashboards and query telemetry.", risk: true },
 
   /* ── backend modules ── */
-  platform: { name: "Sahabat Ops AIOps platform", type: "System", role: "One Docker Compose deployment on a single VM: the Sahabat Ops portal (UI + FastAPI backend), Grafana with Prometheus/Tempo/Loki, the OpenTelemetry Collector, and demo workloads. Telemetry is warehoused in ClickHouse.",
+  platform: { name: "Tando AIOps platform", type: "System", role: "One Docker Compose deployment on a single VM: the Tando portal (UI + FastAPI backend), Grafana with Prometheus/Tempo/Loki, the OpenTelemetry Collector, and demo workloads. Telemetry is warehoused in ClickHouse.",
     source: "compose.recovered.json (project aiops)" },
   backend: { name: "aiops-backend", type: "Container · application", role: "FastAPI app (single uvicorn worker) serving every <code>/api/*</code> route, plus the background evaluator loop. Reads ClickHouse, keeps platform state in SQLite, calls Gemini and webhooks.",
     tech: "Python 3.11, FastAPI 0.110, uvicorn 0.29, pydantic 2.6, clickhouse-connect 0.7, Prophet 1.1.5 + CmdStan, scikit-learn 1.3, Drain3, httpx", image: "aiops-recovery/aiops-backend:20261116 (built from portal/backend)",
@@ -111,9 +111,9 @@ window.COMPONENTS = {
 
   /* host published ports (network view) */
   p443: { name: "Host :80 / :443", type: "Published port", role: "Intended public entry point. Caddy redirects HTTP to HTTPS and serves HTTP/3 on 443/udp.", ports: "80/tcp, 443/tcp, 443/udp" },
-  p13001: { name: "127.0.0.1:13001 → aiops-frontend:80", type: "Loopback port", role: "Caddy's upstream for aiops.iohtechco.com. Not reachable from outside the VM.", ports: "127.0.0.1:13001/tcp" },
+  p13001: { name: "127.0.0.1:13001 → aiops-frontend:80", type: "Loopback port", role: "Caddy's upstream for tando.iohtechco.com. Not reachable from outside the VM.", ports: "127.0.0.1:13001/tcp" },
   p13000: { name: "127.0.0.1:13000 → grafana:3000", type: "Loopback port", role: "Caddy's upstream for grafana.aiops.iohtechco.com. Not reachable from outside the VM.", ports: "127.0.0.1:13000/tcp" },
-  othersites: { name: "Other sites on this Caddy", type: "Neighbour workloads", role: "The same host Caddy also serves the CRM stack and sahabat-docs.iohtechco.com (127.0.0.1:18000). They are not part of Sahabat Ops but share the edge.", notes: "A Caddyfile mistake or reload failure takes every site down together." }
+  othersites: { name: "Other sites on this Caddy", type: "Neighbour workloads", role: "The same host Caddy also serves the CRM stack and sahabat-docs.iohtechco.com (127.0.0.1:18000). They are not part of Tando but share the edge.", notes: "A Caddyfile mistake or reload failure takes every site down together." }
 };
 
 (function () {
@@ -221,7 +221,7 @@ window.COMPONENTS = {
       { t: "Fan-out to the Grafana stores", d: "Traces go to Tempo (OTLP), logs to Loki (push API), metrics to the collector's Prometheus exporter on :8889, which Prometheus scrapes. Tempo also generates span metrics into Prometheus.", nodes: ["collector", "grafstores"], edges: ["collector>grafstores"] }
     ] },
     page: { title: "Portal request", intro: "What happens when a signed-in user opens Observe → Services (APM).", steps: [
-      { t: "Browser to Caddy", d: "The SPA calls <code>GET /api/apm/services?minutes=60</code> on the same origin. Caddy terminates TLS for aiops.iohtechco.com.", nodes: ["browser", "caddy"], edges: ["browser>caddy"] },
+      { t: "Browser to Caddy", d: "The SPA calls <code>GET /api/apm/services?minutes=60</code> on the same origin. Caddy terminates TLS for tando.iohtechco.com.", nodes: ["browser", "caddy"], edges: ["browser>caddy"] },
       { t: "Caddy to nginx", d: "Caddy (on the host) reverse-proxies to <code>127.0.0.1:13001</code>, which Docker forwards to <code>aiops-frontend:80</code>. nginx serves static files for everything except <code>/api/</code>, which it proxies to <code>aiops-backend:8080</code>.", nodes: ["caddy", "portal"], edges: ["caddy>portal"] },
       { t: "Middleware checks", d: "<code>protect_api</code> looks up the <code>aiops_session</code> cookie (401 if missing/expired). For non-GET requests it also checks the Origin header and the role (403 for viewers).", nodes: ["portal", "mw", "session", "authapi"], edges: ["portal>mw", "mw>authapi", "authapi>session"] },
       { t: "Router builds a guarded query", d: "The APM router builds the requests rollup (one row per trace × service; a request fails if any span of that service in the trace errored) and calls <code>ro_rows</code> with bound parameters.", nodes: ["mw", "observe", "guard"], edges: ["mw>observe", "observe>guard"] },
@@ -274,7 +274,7 @@ window.COMPONENTS = {
       { id: "browser", x: 30, y: 70, w: 220, h: 56, label: "Ops engineers / SRE", sub: "admin role", kind: "user" },
       { id: "viewer", x: 30, y: 190, w: 220, h: 56, label: "Stakeholders / NOC", sub: "viewer role", kind: "user", c: "browser" },
       { id: "cicd", x: 30, y: 310, w: 220, h: 56, label: "CI/CD pipeline", sub: "change events", kind: "user" },
-      { id: "platform", x: 370, y: 160, w: 260, h: 110, label: "Sahabat Ops AIOps platform", sub: "portal · backend · Grafana · collector", kind: "app", c: "platform" },
+      { id: "platform", x: 370, y: 160, w: 260, h: 110, label: "Tando AIOps platform", sub: "portal · backend · Grafana · collector", kind: "app", c: "platform" },
       { id: "apps", x: 370, y: 350, w: 260, h: 56, label: "Instrumented applications", sub: "OpenTelemetry SDKs / OTLP", kind: "work", c: "services" },
       { id: "letsencrypt", x: 400, y: 30, w: 200, h: 50, label: "Let's Encrypt", sub: "ACME", kind: "ext" },
       { id: "clickhouse", x: 750, y: 70, w: 220, h: 56, label: "ClickHouse (otel)", sub: "telemetry warehouse", kind: "data" },

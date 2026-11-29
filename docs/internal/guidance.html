@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sahabat Ops Guidance</title>
-<meta name="description" content="How to deploy, operate, use, troubleshoot, extend and harden the Sahabat Ops AIOps platform.">
+<title>Tando Guidance</title>
+<meta name="description" content="How to deploy, operate, use, troubleshoot, extend and harden the Tando AIOps platform.">
 <link rel="stylesheet" href="../assets/docs.css">
 <script src="model.js"></script>
 <script src="../assets/docs.js"></script>
@@ -95,7 +95,7 @@ dc up -d --no-build --pull never aiops-backend</code></pre>
       <thead><tr><th>Check</th><th>How</th><th>Healthy</th></tr></thead>
       <tbody>
         <tr><td>Containers up</td><td><code>dc ps</code></td><td>14 running</td></tr>
-        <tr><td>Public pages</td><td><code>curl -sI https://aiops.iohtechco.com/</code> and <code>/login</code></td><td>200 for both; also <code>/docs/</code> (public)</td></tr>
+        <tr><td>Public pages</td><td><code>curl -sI https://tando.iohtechco.com/</code> and <code>/login</code></td><td>200 for both; also <code>/docs/</code> (public)</td></tr>
         <tr><td>Portal backend + ClickHouse</td><td>Portal header status, or signed in: <code>/api/health</code></td><td><code>{"api":"ok","clickhouse":"ok"}</code></td></tr>
         <tr><td>Backend alive (no login)</td><td><code>docker exec aiops-aiops-backend-1 python -c "import urllib.request;print(urllib.request.urlopen('http://localhost:8080/').read())"</code></td><td>JSON with <code>"version":"2.0.0"</code></td></tr>
         <tr><td>Collector exporting</td><td>Grafana → Explore → Prometheus: <code>otelcol_exporter_sent_spans</code> and <code>otelcol_exporter_send_failed_spans</code></td><td>sent grows; send_failed flat</td></tr>
@@ -159,7 +159,7 @@ dc start aiops-backend</code></pre>
     </div>
 
     <h3 id="cicd">Recording deployments from CI/CD</h3>
-<pre><code>BASE=https://aiops.iohtechco.com
+<pre><code>BASE=https://tando.iohtechco.com
 curl -sS -c /tmp/aiops.jar -H 'Content-Type: application/json' \
   -d "{\"username\":\"$PORTAL_USERNAME\",\"password\":\"$PORTAL_PASSWORD\"}" $BASE/api/auth/login
 curl -sS -b /tmp/aiops.jar -H 'Content-Type: application/json' \
@@ -190,7 +190,7 @@ OTEL_RESOURCE_ATTRIBUTES=service.version=1.0.0,deployment.environment=prod</code
     <div class="filterbar"><input type="search" id="tsFilter" placeholder="Filter symptoms…" aria-label="Filter troubleshooting"></div>
     <div id="tsList">
     <details class="acc"><summary>Sign-in succeeds but I am immediately asked to sign in again<span class="sub">auth</span></summary><div class="acc-body">
-      <p>The cookie is <code>Secure</code> and you are on plain HTTP (e.g. <code>:3001</code>). Use <code>https://aiops.iohtechco.com</code>, or set <code>PORTAL_COOKIE_SECURE=false</code> for local HTTP only.</p></div></details>
+      <p>The cookie is <code>Secure</code> and you are on plain HTTP (e.g. <code>:3001</code>). Use <code>https://tando.iohtechco.com</code>, or set <code>PORTAL_COOKIE_SECURE=false</code> for local HTTP only.</p></div></details>
     <details class="acc"><summary>“Too many attempts. Try again in five minutes.”<span class="sub">auth · 429</span></summary><div class="acc-body">
       <p>10 attempts per 5 minutes per client address, and behind nginx every user shares one address. Wait five minutes, or restart the backend (signs everyone out).</p></div></details>
     <details class="acc"><summary>“Portal login is not configured” (503)<span class="sub">auth</span></summary><div class="acc-body">

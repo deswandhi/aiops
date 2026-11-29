@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sahabat Ops Architecture</title>
-<meta name="description" content="System context, logical architecture, capability map, principles and decisions for the Sahabat Ops AIOps platform.">
+<title>Tando Architecture</title>
+<meta name="description" content="System context, logical architecture, capability map, principles and decisions for the Tando AIOps platform.">
 <link rel="stylesheet" href="../assets/docs.css">
 <script src="model.js"></script>
 <script src="../assets/docs.js"></script>
@@ -62,7 +62,7 @@
     <p class="lead">Six layers. Hover a box to see what it depends on; click it for technology, ports, config and source files.</p>
     <div data-diagram="arch"></div>
     <div class="grid">
-      <div class="card"><div class="kicker">Layer</div><h4>Edge & presentation</h4><p>Host Caddy (TLS, host routing) in front of two UIs: the Sahabat Ops portal (public product homepage at <code>/</code>, signed-in workspace at <code>/login</code>, nginx API proxy) and Grafana.</p></div>
+      <div class="card"><div class="kicker">Layer</div><h4>Edge & presentation</h4><p>Host Caddy (TLS, host routing) in front of two UIs: the Tando portal (public product homepage at <code>/</code>, signed-in workspace at <code>/login</code>, nginx API proxy) and Grafana.</p></div>
       <div class="card"><div class="kicker">Layer</div><h4>AIOps backend</h4><p>One FastAPI process: a security middleware, five groups of routers, a background evaluator, and shared libraries for guarded queries, LLM calls, state and masking.</p></div>
       <div class="card"><div class="kicker">Layer</div><h4>Data</h4><p>ClickHouse is the telemetry warehouse (read-only to the portal). SQLite holds platform state. Tempo, Prometheus and Loki serve Grafana.</p></div>
       <div class="card"><div class="kicker">Layer</div><h4>Collection</h4><p>The OTel Collector receives OTLP, scrapes node-exporter, and fans out every signal to both storage paths.</p></div>

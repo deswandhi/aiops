@@ -1,22 +1,22 @@
-// Sahabat Ops sales deck. Screens are live captures from https://aiops.iohtechco.com/ (16 Nov 2026).
+// Tando sales deck. Screens are live captures from https://tando.iohtechco.com/ (16 Nov 2026).
 const path = require('path');
 const { applyTheme } = require(process.env.PPTX_SKILL + '/scripts/apply_theme.js');
 const L = require('./lib');
 const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, callout, arrow, numBadge, chip } = L;
 
 (async () => {
-  const { pres } = L.newDeck('Sahabat Ops: Sales Deck');
-  const OUT = path.join(__dirname, '..', 'Sahabat-Ops-Sales-Deck.pptx');
+  const { pres } = L.newDeck('Tando: Sales Deck');
+  const OUT = path.join(__dirname, '..', 'Tando-Sales-Deck.pptx');
 
   // 1 Cover
   pres.addSection({ title: 'Opening' });
   await L.cover(pres, {
     section: 'Opening',
     title: 'See, predict and resolve incidents before customers feel them',
-    sub: 'Sahabat Ops: the AIOps platform for Indonesian enterprises, from OpenTelemetry signals to AI root cause and governed response',
+    sub: 'Tando: the AIOps platform for Indonesian enterprises, from OpenTelemetry signals to AI root cause and governed response',
     chips: ['Observe', 'AI Insights', 'Respond', 'Govern'],
-    shot: 'overview.jpg', label: 'aiops.iohtechco.com', alt: 'Sahabat Ops Command Center',
-    notes: 'Open with the promise: one place to observe every service, let AI find and explain problems, and respond with less noise. The screen on the right is the live Command Center at aiops.iohtechco.com, captured from the running platform, not a mock-up.',
+    shot: 'overview.jpg', label: 'tando.iohtechco.com', alt: 'Tando Command Center',
+    notes: 'Open with the promise: one place to observe every service, let AI find and explain problems, and respond with less noise. The screen on the right is the live Command Center at tando.iohtechco.com, captured from the running platform, not a mock-up.',
   });
 
   // 2 Why now
@@ -62,7 +62,7 @@ const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, cal
   s.addNotes('The vision slide: four steps, governance across all of them. The four outcomes at the bottom are what the rest of the deck proves with real screens.');
 
   // 4 Section
-  L.section(pres, 'Product tour', 'Inside Sahabat Ops', 'A tour of the product, shown with live screens from the running platform at aiops.iohtechco.com', 'Transition to the product tour. Every screen that follows was captured from the live platform.');
+  L.section(pres, 'Product tour', 'Inside Tando', 'A tour of the product, shown with live screens from the running platform at tando.iohtechco.com', 'Transition to the product tour. Every screen that follows was captured from the live platform.');
 
   // 5 Platform overview
   s = L.addSlide(pres, 'CONTENT_LIGHT', 'Product tour', 'Platform overview', 'Every operations capability in one product, on open standards');
@@ -201,7 +201,7 @@ const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, cal
   // 15 Compare
   s = L.addSlide(pres, 'CONTENT_LIGHT', 'Govern', 'How we compare', 'Enterprise observability, local by design');
   table(s, [
-    ['', 'Sahabat Ops', 'Typical global observability SaaS'],
+    ['', 'Tando', 'Typical global observability SaaS'],
     ['Integration', 'OpenTelemetry only; any OTLP source appears automatically', 'Proprietary agents per host and language'],
     ['AI', 'Explainable models plus evidence-based RCA; the language model is optional', 'Black-box AI features, often extra cost'],
     ['Data residency', 'Can run on Indosat infrastructure in Indonesia', 'Region-dependent; data often leaves the country'],
@@ -239,7 +239,7 @@ const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, cal
       text(s, n, { x, y, w: 3.8, h: 0.95, fontSize: 54, bold: true, color: ['7FD8CF', 'FF7DBE', '9DB8FF'][i % 3] });
       text(s, l, { x, y: y + 1.0, w: 3.6, h: 0.7, fontSize: 15, color: 'C9D6EE' });
     });
-  text(s, 'Product facts from the live platform at aiops.iohtechco.com; we baseline your detection and resolution times during the pilot.', { x: MX, y: 6.2, w: 11, h: 0.4, fontSize: 12, italic: true, color: 'A9B8D6' });
+  text(s, 'Product facts from the live platform at tando.iohtechco.com; we baseline your detection and resolution times during the pilot.', { x: MX, y: 6.2, w: 11, h: 0.4, fontSize: 12, italic: true, color: 'A9B8D6' });
   s.addNotes('These are facts about the product as it runs today, not customer claims. Offer to measure the customer\'s own mean time to detect and resolve during the pilot and compare.');
 
   // 18 Where customers start
@@ -280,10 +280,10 @@ const { H, MX, W, text, card, frame, shotRegion, iconRow, iconCircle, table, cal
   // 20 Close
   s = pres.addSlide({ masterName: 'COVER', sectionTitle: 'Engagement' });
   s.addShape('roundRect', { x: MX, y: 0.55, w: 2.75, h: 1.05, rectRadius: 0.12, fill: { color: H.white }, line: { color: H.white, width: 0 } });
-  s.addImage({ path: path.join(__dirname, '..', 'assets', 'sahabat-ops.png'), x: MX + 0.2, y: 0.55 + (1.05 - 2.35 * 328 / 1434) / 2, w: 2.35, h: 2.35 * 328 / 1434, altText: 'Sahabat Ops logo' });
+  s.addImage({ path: path.join(__dirname, '..', 'assets', 'tando.png'), x: MX + 0.2, y: 0.55 + (1.05 - 2.35 * 328 / 1434) / 2, w: 2.35, h: 2.35 * 328 / 1434, altText: 'Tando logo' });
   text(s, 'Let\'s find your first incident together', { x: MX, y: 1.95, w: 6.2, h: 1.4, fontSize: 36, bold: true, color: H.white });
   text(s, 'A two-week, no-obligation pilot on your own services, with a reliability baseline you keep', { x: MX, y: 3.35, w: 6.0, h: 0.8, fontSize: 16, color: 'C9D6EE' });
-  [['Workshop: pick services and SLOs'], ['Point OpenTelemetry at Sahabat Ops'], ['Review incidents, RCA and the plan']].forEach(([t], i) => {
+  [['Workshop: pick services and SLOs'], ['Point OpenTelemetry at Tando'], ['Review incidents, RCA and the plan']].forEach(([t], i) => {
     numBadge(s, i + 1, MX, 4.35 + i * 0.55, ['teal', 'magenta', 'blue'][i], 0.38);
     text(s, t, { x: MX + 0.55, y: 4.35 + i * 0.55, w: 5.5, h: 0.38, fontSize: 15, color: H.white, valign: 'middle' });
   });

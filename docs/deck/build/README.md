@@ -1,6 +1,6 @@
 # Deck build
 
-Generates `../Sahabat-Ops-Sales-Deck.pptx` and `../Sahabat-Ops-Technical-Deck.pptx` with pptxgenjs, in the visual system of the Sahabat DataFlow decks in `../ref/`. The product screens in `../assets/` are live captures from https://aiops.iohtechco.com/.
+Generates `../Tando-Sales-Deck.pptx` and `../Tando-Technical-Deck.pptx` with pptxgenjs, in the visual system of the Sahabat DataFlow decks in `../ref/`. The product screens in `../assets/` are live captures from https://tando.iohtechco.com/.
 
 ```bash
 npm install

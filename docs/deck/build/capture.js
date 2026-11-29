@@ -1,9 +1,9 @@
-// Live capture of https://aiops.iohtechco.com/ — signs in with the admin account from .env.
+// Live capture of https://tando.iohtechco.com/ — signs in with the admin account from .env.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const path = require('path');
 
-const BASE = 'https://aiops.iohtechco.com';
+const BASE = 'https://tando.iohtechco.com';
 const OUT = process.argv[2];
 const ONLY = process.argv[3] ? process.argv[3].split(',') : null;
 const env = Object.fromEntries(fs.readFileSync(require('path').join(__dirname, '..', '..', '..', '.env'), 'utf8').split('\n')

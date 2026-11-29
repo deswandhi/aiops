@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sahabat Ops Internal Docs</title>
-<meta name="description" content="Architecture, topology, high-level design, low-level design and operating guidance for the Sahabat Ops AIOps platform.">
+<title>Tando Internal Docs</title>
+<meta name="description" content="Architecture, topology, high-level design, low-level design and operating guidance for the Tando AIOps platform.">
 <link rel="stylesheet" href="../assets/docs.css">
 <script src="model.js"></script>
 <script src="../assets/docs.js"></script>
@@ -14,10 +14,11 @@
 <nav class="toc" aria-label="On this page"></nav>
 <main>
   <div class="hero">
-    <div class="eyebrow">Sahabat Ops · Internal · sign-in required</div>
+    <p class="sm">Brand Tando diperbarui 26 November 2026. Screenshot di deck teknis merupakan rekaman historis sebelum rebranding.</p>
+    <div class="eyebrow">Tando · Internal · sign-in required</div>
     <h1>Internal documentation</h1>
-    <p>One VM runs the whole stack: the OpenTelemetry demo services, the telemetry pipeline, Grafana, and the Sahabat Ops portal with its AI and incident-response features. These pages describe how it is built, how it is wired, and how to run it. They contain infrastructure details and known risks, so they are for the team only; do not share them outside. Every box in a diagram can be clicked for details, and the runtime flows can be stepped through.</p>
-    <p><a href="https://aiops.iohtechco.com/">Product homepage</a> · <a href="https://aiops.iohtechco.com/login">Sign in to the portal</a> · <a href="https://grafana.aiops.iohtechco.com/">Grafana</a></p>
+    <p>One VM runs the whole stack: the OpenTelemetry demo services, the telemetry pipeline, Grafana, and the Tando portal with its AI and incident-response features. These pages describe how it is built, how it is wired, and how to run it. They contain infrastructure details and known risks, so they are for the team only; do not share them outside. Every box in a diagram can be clicked for details, and the runtime flows can be stepped through.</p>
+    <p><a href="https://tando.iohtechco.com/">Product homepage</a> · <a href="https://tando.iohtechco.com/login">Sign in to the portal</a> · <a href="https://grafana.aiops.iohtechco.com/">Grafana</a></p>
     <div class="meta">
       <span class="pill">As of <b>19 Nov 2026</b></span>
       <span class="pill">Source <b>main @ 687e969 + working tree</b></span>
@@ -36,7 +37,7 @@
       <a class="card" href="lld.html"><div class="kicker">4 · Exactly how</div><h3>Low-level design</h3><p>Modules, searchable API catalogue, schemas, algorithms with calculators, config reference.</p></a>
       <a class="card" href="guidance.html"><div class="kicker">5 · Doing it</div><h3>Operations guidance</h3><p>Deploy, operate, troubleshoot, onboard a service, harden, and the roadmap.</p></a>
       <a class="card" href="engineering.html"><div class="kicker">6 · Why the numbers</div><h3>Engineering notes</h3><p>Design decisions, seeded defaults, findings and their status, next steps.</p></a>
-      <a class="card" href="deck/Sahabat-Ops-Technical-Deck.pptx" download><div class="kicker">Download</div><h3>Technical deck</h3><p>27 slides for architects and engineers: architecture, AI engine, evaluator, security. PowerPoint, 3.2 MB.</p></a>
+      <a class="card" href="deck/Tando-Technical-Deck.pptx" download><div class="kicker">Download</div><h3>Technical deck</h3><p>27 slides for architects and engineers: architecture, AI engine, evaluator, security. PowerPoint, 3.2 MB.</p></a>
     </div>
   </section>
 
@@ -56,7 +57,7 @@
   <section class="doc" id="summary">
     <h2>One-paragraph summary</h2>
     <div class="card">
-      <p>Instrumented services send OTLP to an <b>OpenTelemetry Collector</b>, which writes every signal twice: to <b>ClickHouse</b> (the portal's warehouse, on a separate host) and to <b>Tempo, Loki and Prometheus</b> (for <b>Grafana</b>). The host <b>Caddy</b> terminates TLS for <code>aiops.iohtechco.com</code> and <code>grafana.aiops.iohtechco.com</code> and forwards to loopback ports. The portal is a static <b>Next.js</b> app served by <b>nginx</b>, with a public product homepage at <code>/</code> and the workspace at <code>/login</code>; which proxies <code>/api</code> to a <b>FastAPI</b> backend. The backend reads ClickHouse with read-only, parameterized queries, keeps monitors, incidents, SLOs, synthetic checks and the audit trail in <b>SQLite</b>, runs a 60-second evaluator that converges alerts into incidents and calls <b>Slack-compatible webhooks</b>, and uses <b>Gemini</b> for chat, summaries and RCA narration.</p>
+      <p>Instrumented services send OTLP to an <b>OpenTelemetry Collector</b>, which writes every signal twice: to <b>ClickHouse</b> (the portal's warehouse, on a separate host) and to <b>Tempo, Loki and Prometheus</b> (for <b>Grafana</b>). The host <b>Caddy</b> terminates TLS for <code>tando.iohtechco.com</code> and <code>grafana.aiops.iohtechco.com</code> and forwards to loopback ports. The portal is a static <b>Next.js</b> app served by <b>nginx</b>, with a public product homepage at <code>/</code> and the workspace at <code>/login</code>; which proxies <code>/api</code> to a <b>FastAPI</b> backend. The backend reads ClickHouse with read-only, parameterized queries, keeps monitors, incidents, SLOs, synthetic checks and the audit trail in <b>SQLite</b>, runs a 60-second evaluator that converges alerts into incidents and calls <b>Slack-compatible webhooks</b>, and uses <b>Gemini</b> for chat, summaries and RCA narration.</p>
     </div>
   </section>
 
@@ -65,7 +66,7 @@
     <div class="table-wrap"><table>
       <thead><tr><th>If you are…</th><th>Read</th></tr></thead>
       <tbody>
-        <tr><td>Presenting the product to customers</td><td>Public <a href="../capabilities.html">Capabilities</a> and <a href="../resources.html#decks">Sales deck</a>; <a href="deck/Sahabat-Ops-Technical-Deck.pptx">Technical deck</a> for technical audiences</td></tr>
+        <tr><td>Presenting the product to customers</td><td>Public <a href="../capabilities.html">Capabilities</a> and <a href="../resources.html#decks">Sales deck</a>; <a href="deck/Tando-Technical-Deck.pptx">Technical deck</a> for technical audiences</td></tr>
         <tr><td>New to the platform</td><td><a href="architecture.html">Architecture</a> → <a href="hld.html#flows">HLD runtime flows</a></td></tr>
         <tr><td>Network / security reviewer</td><td><a href="topology.html#network">Network topology</a>, <a href="hld.html#security">Security model</a>, <a href="guidance.html#harden">Hardening checklist</a></td></tr>
         <tr><td>Developer changing the backend or UI</td><td><a href="lld.html">LLD</a>: API catalogue, schemas, algorithms</td></tr>

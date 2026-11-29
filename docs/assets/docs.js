@@ -1,4 +1,4 @@
-/* Sahabat Ops AIOps documentation — shared behaviour.
+/* Tando AIOps documentation — shared behaviour.
    Renders the top bar, the page table of contents, tabs, table filters,
    interactive diagrams (from window.DIAGRAMS) and persistent checklists. */
 (function () {
@@ -58,7 +58,7 @@
       return '<a href="' + p[0] + '"' + (p[0] === here ? ' class="active" aria-current="page"' : "") + ">" + p[1] + "</a>";
     }).join("");
     var bar = el("header", { class: "topbar" },
-      '<div class="topbar-in"><a class="brand" href="index.html"><span class="brand-mark">SO</span><span>Sahabat Ops<small>' + (INTERNAL ? "Internal documentation" : "Product documentation") + '</small></span></a>' +
+      '<div class="topbar-in"><a class="brand" href="index.html"><img src="/docs/assets/tando-logo.png" alt="" width="120" style="height:auto;background:white;border-radius:6px;padding:6px"><span>Tando<small>' + (INTERNAL ? "Internal documentation" : "Product documentation") + '</small></span></a>' +
       '<nav class="navlinks" aria-label="Documents">' + links + "</nav>" +
       '<button class="iconbtn" id="themeBtn" type="button" aria-label="Toggle colour theme"></button></div>');
     document.body.insertBefore(bar, document.body.firstChild);

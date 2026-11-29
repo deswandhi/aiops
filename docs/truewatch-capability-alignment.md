@@ -1,6 +1,6 @@
 # TrueWatch capability alignment
 
-This maps the capabilities in `docs/TrueWatch Observability_261001_105514.pdf` to the Sahabat Ops portal. It records what existed before this work, what was added, and what remains.
+This maps the capabilities in `docs/TrueWatch Observability_261001_105514.pdf` to the Tando portal. It records what existed before this work, what was added, and what remains.
 
 Status key: **Done** = implemented and tested against the live demo data. **Partial** = covers the core of the capability with known limits. **Gap** = not implemented.
 
