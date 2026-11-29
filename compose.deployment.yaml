@@ -6,8 +6,12 @@ services:
       - "80:80"
       - "443:443"
       - "443:443/udp"
+    environment:
+      DOCS_USERNAME: ${DOCS_USERNAME:?Set DOCS_USERNAME in .env}
+      DOCS_PASSWORD_HASH: ${DOCS_PASSWORD_HASH:?Set DOCS_PASSWORD_HASH in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./docs:/srv/docs:ro
       - caddy-data:/data
       - caddy-config:/config
     depends_on:

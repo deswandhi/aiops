@@ -10,3 +10,13 @@
 # Resolved live Compose file; holds secrets inline
 compose.recovered.json
 docs/deck/ref/
+
+# Private deployment backups
+backups/
+
+# Generated binaries (rebuild from docs/deck/build)
+*.pptx
+*.pdf
+# Local backups and raw brand source files
+*.pre-*
+/public/

@@ -1,8 +1,14 @@
-# AIOps demo workspace
+# Tando — AIOps & Observability
+
+**Pahami sinyal, tangani lebih awal.**
+
+Tando mengusung gagasan tanda: setiap sinyal operasional membawa informasi. Tando membantu tim memahami sinyal, mengenali gangguan, dan mengambil tindakan melalui AIOps.
+
+> VM aktif menggunakan `compose.recovered.json` dan Caddy host; jangan menjalankan overlay deployment asli pada VM ini. Lihat `RECOVERY.md` dan [laporan rilis Tando](docs/rebranding-tando.md).
 
 This repository combines the existing OpenTelemetry/Grafana demo and AIOps portal as a starting point for a later generic AIOps platform. The current portal still assumes the demo's ClickHouse `otel` schema and order-service metrics.
 
-The documentation has two parts, published at `https://aiops.iohtechco.com/docs/`:
+The documentation has two parts, published at `https://tando.iohtechco.com/docs/`:
 
 - **Public** ([docs/index.html](docs/index.html)): product overview, capabilities with live screens, user guide, and resources (sales deck, glossary, release history). Keep hostnames, IPs, ports, image tags and risks out of these pages.
 - **Internal** ([docs/internal/index.html](docs/internal/index.html), behind the docs sign-in): architecture, topology, high-level and low-level design, operations guidance, engineering notes, and the technical deck. Diagram content and component details are kept in `docs/internal/model.js`.
@@ -43,7 +49,7 @@ The nested Compose files are preserved as source references. Use the root `compo
 
 The current VM uses `compose.deployment.yaml` with the root Compose file. It reuses the original Grafana, Tempo, Loki, Prometheus, and CmdStan volumes, and connects to the existing external ClickHouse database through values in the ignored `.env` file. It also names the existing Python images so the cutover does not depend on rebuilding their large dependency sets. The frontend image is built from `portal/frontend/` in this repo.
 
-The deployment overlay runs Caddy on ports 80 and 443. Its `Caddyfile` routes `https://aiops.iohtechco.com` to the portal and `https://grafana.aiops.iohtechco.com` to Grafana. It also serves the docs at `https://aiops.iohtechco.com/docs/` directly from `docs/` (read-only mount, so edits are live without a rebuild): the public pages without sign-in, and `/docs/internal/` behind basic auth set by `DOCS_USERNAME` and `DOCS_PASSWORD_HASH` in `.env` (create the hash with `docker run --rm caddy:2.10.2 caddy hash-password`, and single-quote it in `.env`). Caddy obtains and renews the certificates automatically; its certificate data is stored in the `aiops_caddy-data` Docker volume. Both DNS names must point to this VM, and ports 80 and 443 must remain reachable for certificate renewal.
+The deployment overlay runs Caddy on ports 80 and 443. Its `Caddyfile` routes `https://tando.iohtechco.com` to the portal and `https://grafana.aiops.iohtechco.com` to Grafana. It also serves the docs at `https://tando.iohtechco.com/docs/` directly from `docs/` (read-only mount, so edits are live without a rebuild): the public pages without sign-in, and `/docs/internal/` behind basic auth set by `DOCS_USERNAME` and `DOCS_PASSWORD_HASH` in `.env` (create the hash with `docker run --rm caddy:2.10.2 caddy hash-password`, and single-quote it in `.env`). Caddy obtains and renews the certificates automatically; its certificate data is stored in the `aiops_caddy-data` Docker volume. Both DNS names must point to this VM, and ports 80 and 443 must remain reachable for certificate renewal.
 
 ```bash
 docker compose -f compose.yaml -f compose.deployment.yaml ps

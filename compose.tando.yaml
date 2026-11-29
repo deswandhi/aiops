@@ -1,0 +1,7 @@
+# VM release overlay; preserve the recovered configuration and existing volumes.
+# docker compose -p aiops -f compose.recovered.json -f compose.tando.yaml up -d --no-deps --no-build aiops-backend aiops-frontend
+services:
+  aiops-frontend:
+    image: tando/frontend:20261126
+  aiops-backend:
+    image: tando/backend:20261126

@@ -203,10 +203,19 @@ services:
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?Set CLICKHOUSE_PASSWORD in .env}
       CLICKHOUSE_DATABASE: otel
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      PORTAL_USERNAME: ${PORTAL_USERNAME:?Set PORTAL_USERNAME in .env}
+      PORTAL_PASSWORD: ${PORTAL_PASSWORD:?Set PORTAL_PASSWORD in .env}
+      PORTAL_COOKIE_SECURE: ${PORTAL_COOKIE_SECURE:-true}
+      PORTAL_VIEWER_USERNAME: ${PORTAL_VIEWER_USERNAME:-}
+      PORTAL_VIEWER_PASSWORD: ${PORTAL_VIEWER_PASSWORD:-}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+      MASK_SENSITIVE_DATA: ${MASK_SENSITIVE_DATA:-true}
+      AIOPS_DB_PATH: /data/aiops.db
     ports:
       - "8080:8080"
     volumes:
       - cmdstan-cache:/root/.cmdstan
+      - aiops-data:/data   # monitors, incidents, SLOs, synthetics, audit (SQLite)
     networks:
       - demo-net
 
@@ -230,6 +239,7 @@ volumes:
   grafana-data:
   clickhouse-data:
   cmdstan-cache:
+  aiops-data:
 
 networks:
   demo-net:

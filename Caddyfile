@@ -1,4 +1,4 @@
-aiops.iohtechco.com {
+tando.iohtechco.com {
     encode zstd gzip
 
     # Platform documentation (docs/ mounted read-only): /docs/ is public,
@@ -7,7 +7,7 @@ aiops.iohtechco.com {
     redir /docs /docs/ 308
     redir /docs/internal /docs/internal/ 308
     handle_path /docs/* {
-        @internal path /internal/* /deck/Sahabat-Ops-Technical-Deck.pptx
+        @internal path /internal/* /deck/*Technical-Deck.pptx
         basic_auth @internal {
             {$DOCS_USERNAME} {$DOCS_PASSWORD_HASH}
         }
@@ -26,4 +26,14 @@ aiops.iohtechco.com {
 grafana.aiops.iohtechco.com {
     encode zstd gzip
     reverse_proxy grafana:3000
+}
+
+# Keep API consumers compatible while browser pages move to Tando.
+aiops.iohtechco.com {
+    handle /api/* {
+        reverse_proxy aiops-frontend:80
+    }
+    handle {
+        redir https://tando.iohtechco.com{uri} 308
+    }
 }

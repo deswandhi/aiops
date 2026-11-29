@@ -73,7 +73,7 @@ payment_duration = meter.create_histogram(
 payment_amount = meter.create_histogram(
     "payment_amount_dollars",
     description="Distribution of payment amounts",
-    unit="$",
+    unit="USD",
 )
 
 # Logger provider — ships logs to OTel Collector via gRPC
