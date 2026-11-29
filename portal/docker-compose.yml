@@ -7,9 +7,10 @@ services:
     ports:
       - "0.0.0.0:8080:8080"
     env_file:
-      - ./backend/.env
+      - ../.env
     volumes:
       - cmdstan-cache:/root/.cmdstan   # persists cmdstan across rebuilds
+      - aiops-data:/data               # platform state (SQLite)
     restart: unless-stopped
     networks:
       - aiops-net
@@ -28,6 +29,7 @@ services:
 
 volumes:
   cmdstan-cache:
+  aiops-data:
 
 networks:
   aiops-net:

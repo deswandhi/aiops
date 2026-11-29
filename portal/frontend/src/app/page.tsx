@@ -7,8 +7,8 @@ import {
 import SiteHeader from '../components/landing/SiteHeader';
 
 export const metadata: Metadata = {
-  title: 'Sahabat Ops | AIOps & Observability by Indosat Business',
-  description: 'Sahabat Ops unifies traces, logs, metrics and infrastructure signals, then applies AI to predict capacity, detect anomalies and find root cause faster.',
+  title: 'Tando | AIOps & Observability by Indosat Business',
+  description: 'Tando unifies traces, logs, metrics and infrastructure signals, then applies AI to predict capacity, detect anomalies and find root cause faster.',
 };
 
 const pillars = [
@@ -65,7 +65,7 @@ const services = [
 const resources = [
   { icon: BookOpen, title: 'Platform documentation', text: 'Architecture, topology, design and operating guidance.', href: '/docs/', cta: 'Read the docs' },
   { icon: LifeBuoy, title: 'Customer portal', text: 'Sign in to your workspace to see live telemetry and incidents.', href: '/login', cta: 'Go to portal' },
-  { icon: Headphones, title: 'Talk to an expert', text: 'Plan a walkthrough of Sahabat Ops with your own use cases.', href: '#contact', cta: 'Contact us' },
+  { icon: Headphones, title: 'Talk to an expert', text: 'Plan a walkthrough of Tando with your own use cases.', href: '#contact', cta: 'Contact us' },
 ];
 
 const bars = [38, 52, 44, 61, 48, 70, 56, 66, 82, 64, 58, 74];
@@ -91,10 +91,10 @@ export default function LandingPage() {
           <div className="site-container site-hero-grid">
             <div className="site-hero-copy">
               <p className="site-badge"><Sparkles size={14} aria-hidden="true" /> AIOps & Observability Platform</p>
-              <h1>See every signal.<br /><mark>Fix issues first.</mark></h1>
+              <h1>Pahami sinyal.<br /><mark>Tangani lebih awal.</mark></h1>
               <p className="site-lead">
-                Sahabat Ops brings traces, logs, metrics and infrastructure together in one workspace,
-                then uses AI to forecast capacity, detect anomalies and point to the root cause.
+                Tando mengusung gagasan tanda: setiap sinyal operasional membawa informasi.
+                Tando membantu tim memahami sinyal, mengenali gangguan, dan mengambil tindakan melalui AIOps.
               </p>
               <div className="site-hero-actions">
                 <a href="/login" className="site-btn site-btn-dark site-btn-lg">Sign in to portal <ArrowRight size={18} aria-hidden="true" /></a>
@@ -108,7 +108,7 @@ export default function LandingPage() {
             </div>
 
             {/* Illustrative product preview */}
-            <div className="site-preview" aria-label="Illustration of the Sahabat Ops command center" role="img">
+            <div className="site-preview" aria-label="Illustration of the Tando command center" role="img">
               <div className="site-preview-bar"><i /><i /><i /><span>Command Center</span></div>
               <div className="site-preview-body">
                 <div className="site-preview-stats">
@@ -167,7 +167,7 @@ export default function LandingPage() {
         <section id="how-it-works" className="site-section site-section-dark">
           <div className="site-container">
             <SectionHeading eyebrow="HOW IT WORKS" title="From signal to solution in four steps"
-              text="Sahabat Ops follows the way your engineers already think about a problem." />
+              text="Tando follows the way your engineers already think about a problem." />
             <ol className="site-steps">
               {steps.map(({ icon: Icon, title, text }, i) => (
                 <li key={title}>
@@ -185,7 +185,7 @@ export default function LandingPage() {
         <section id="solutions" className="site-section">
           <div className="site-container">
             <SectionHeading eyebrow="SOLUTIONS" title="Made for teams that cannot afford downtime"
-              text="Whatever your industry, Sahabat Ops helps you protect the services your customers rely on." />
+              text="Whatever your industry, Tando helps you protect the services your customers rely on." />
             <div className="site-grid-4">
               {solutions.map(({ icon: Icon, title, text }) => (
                 <article key={title} className="site-card">
@@ -241,7 +241,7 @@ export default function LandingPage() {
             <div className="site-cta">
               <div>
                 <p className="site-eyebrow"><span />GET STARTED</p>
-                <h2>Ready to see Sahabat Ops in action?</h2>
+                <h2>Ready to see Tando in action?</h2>
                 <p>Contact your Indosat Business account manager to arrange a demo, or sign in if your team already has a workspace.</p>
               </div>
               <div className="site-cta-actions">
@@ -256,8 +256,8 @@ export default function LandingPage() {
       <footer className="site-footer">
         <div className="site-container site-footer-grid">
           <div>
-            <img src="/indosat-business.png" alt="Indosat Business" width="2306" height="805" className="site-footer-logo" />
-            <p>Sahabat Ops is the AIOps and observability platform from Indosat Business.</p>
+            <img src="/tando-logo.png" alt="Tando" width="2167" height="725" className="site-footer-logo" />
+            <p>Tando is the AIOps and observability platform from Indosat Business.</p>
           </div>
           <div>
             <h4>Product</h4>

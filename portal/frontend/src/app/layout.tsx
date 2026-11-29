@@ -9,9 +9,12 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Sahabat Ops | Indosat Business",
+  title: "Tando | Indosat Business",
   description: "Advanced predictive capacity planning, multivariate anomaly detection, automated root-cause analysis, and natural-language telemetry querying.",
-  icons: { icon: "/indosat-logogram.png" },
+  metadataBase: new URL("https://tando.iohtechco.com"),
+  applicationName: "Tando",
+  icons: { icon: "/icon.png", apple: "/tando-logo.png" },
+  openGraph: { siteName: "Tando", title: "Tando — Pahami sinyal, tangani lebih awal.", description: "Memahami sinyal, mengenali gangguan, dan mengambil tindakan melalui AIOps.", images: ["/tando-logo.png"] },
 };
 
 export default function RootLayout({

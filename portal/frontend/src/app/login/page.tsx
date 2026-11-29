@@ -248,9 +248,9 @@ function Dashboard() {
       case 'predictive': return 'Predictive Capacity Analytics';
       case 'detective': return 'Detective Anomaly Finder';
       case 'diagnostic': return 'Diagnostic Root-Cause Agent';
-      case 'chatbot': return 'AIOps Conversational Terminal';
+      case 'chatbot': return 'Tando Assistant';
       case 'incidents': return pageParams.id ? `Incident #${pageParams.id}` : 'Incidents';
-      default: return 'AIOps Dashboard';
+      default: return 'Tando Dashboard';
     }
   };
 

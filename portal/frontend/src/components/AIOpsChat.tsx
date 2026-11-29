@@ -111,7 +111,7 @@ export default function AIOpsChat({ apiBase }: AIOpsChatProps) {
               className={`flex flex-col gap-1 max-w-[80%] ${isUser ? 'ml-auto items-end animate-fade' : 'mr-auto items-start animate-fade'}`}
             >
               <div className="text-[9px] font-bold text-text-tertiary tracking-widest uppercase px-1">
-                {isUser ? 'You' : 'AIOps Assistant'}
+                {isUser ? 'You' : 'Tando Assistant'}
               </div>
               <div
                 className={`chat-bubble px-4 py-3 rounded-2xl text-[13px] leading-relaxed select-text ${

@@ -63,7 +63,7 @@ export default function Sidebar({ currentPage, onPageChange, health, mobileOpen,
     <aside className={`fixed lg:relative z-40 inset-y-0 left-0 w-[270px] bg-surface-card border-r border-border-subtle flex flex-col h-full flex-shrink-0 shadow-2xl lg:shadow-none transition-transform duration-200 lg:translate-x-0 ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}>
       {/* Product brand */}
       <div className="px-4 py-4 border-b border-border-subtle flex items-start gap-2">
-        <div className="sahabat-logo-frame sidebar-product-logo"><img src="/sahabat-ops-logo.png" alt="Sahabat Ops" width="1536" height="1024" /></div>
+        <div className="tando-logo-frame sidebar-product-logo"><img src="/tando-logo.png" alt="Tando" width="2167" height="725" /></div>
         <button className="lg:hidden p-1 rounded-md hover:bg-surface-hover" onClick={onClose} aria-label="Close navigation"><X className="w-5 h-5" /></button>
       </div>
 

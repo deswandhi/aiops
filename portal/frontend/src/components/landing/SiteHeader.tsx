@@ -26,9 +26,9 @@ export default function SiteHeader() {
   return (
     <header className={`site-header${scrolled || open ? ' is-scrolled' : ''}`}>
       <div className="site-container site-header-inner">
-        <a href="#home" className="site-logo" aria-label="Sahabat Ops home">
-          <img src="/indosat-logogram.png" alt="" width="40" height="40" />
-          <span><strong>Sahabat Ops</strong><small>by Indosat Business</small></span>
+        <a href="#home" className="site-logo" aria-label="Tando home">
+          <img src="/tando-logo.png" alt="Tando" width="2167" height="725" />
+
         </a>
 
         <nav className="site-nav" aria-label="Main">

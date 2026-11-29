@@ -61,7 +61,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
     finally { setBusy(false); }
   }
 
-  if (checking) return <main className="login-loading" role="status"><Activity aria-hidden="true" /> Connecting to your workspace…</main>;
+  if (checking) return <main className="login-loading" role="status"><Activity aria-hidden="true" /> Connecting to Tando…</main>;
 
   if (username) return <>
     <div className="session-bar"><span><ShieldCheck size={15} aria-hidden="true" /> Signed in as <strong>{username}</strong></span><button onClick={logout} disabled={busy}><LogOut size={15} aria-hidden="true" /> Sign out</button>{error && <span role="alert">{error}</span>}</div>
@@ -70,22 +70,22 @@ export default function AuthGate({ children }: { children: ReactNode }) {
 
   return <main className="login-page">
     <section className="login-story" aria-labelledby="welcome-title">
-      <a href="/" className="login-brand" aria-label="Back to Sahabat Ops home"><img src="/indosat-business.png" alt="Indosat Business" width="2306" height="805" /></a>
+      <a href="/" className="login-brand" aria-label="Back to Tando home"><img src="/indosat-business.png" alt="Indosat Business" width="2306" height="805" /></a>
       <div className="login-story-content">
         <div className="login-eyebrow"><span /> INTELLIGENT OPERATIONS</div>
-        <h1 id="welcome-title">Connected signals.<br />Confident decisions.</h1>
-        <p>See the bigger picture. Turn telemetry into insight and keep your services moving forward.</p>
+        <h1 id="welcome-title">Pahami sinyal.<br />Tangani lebih awal.</h1>
+        <p>Setiap sinyal operasional membawa informasi. Tando membantu tim memahami sinyal, mengenali gangguan, dan mengambil tindakan melalui AIOps.</p>
         <div className="login-capabilities"><span>Predict</span><span>Detect</span><span>Resolve</span></div>
       </div>
-      <div className="login-story-footer"><Activity size={20} aria-hidden="true" /><span>Sahabat Ops Observability</span></div>
+      <div className="login-story-footer"><Activity size={20} aria-hidden="true" /><span>Tando Observability</span></div>
       <div className="login-orbit orbit-one" aria-hidden="true" /><div className="login-orbit orbit-two" aria-hidden="true" />
     </section>
     <section className="login-form-panel" aria-labelledby="login-title">
       <div className="login-form-content">
-        <div className="sahabat-logo-frame login-product-logo"><img src="/sahabat-ops-logo.png" alt="Sahabat Ops" width="1536" height="1024" /></div>
+        <div className="tando-logo-frame login-product-logo"><img src="/tando-logo.png" alt="Tando" width="2167" height="725" /></div>
         <div className="login-lock"><LockKeyhole size={25} aria-hidden="true" /></div>
         <p className="login-eyebrow">YOUR OPERATIONS WORKSPACE</p>
-        <h2 id="login-title">Welcome back.</h2>
+        <h2 id="login-title">Welcome to Tando.</h2>
         <p className="login-intro">Sign in to access your observability dashboard.</p>
         <form onSubmit={login}>
           <label htmlFor="username">Username</label>
@@ -98,7 +98,7 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         <p className="login-help">Need access? Contact your portal administrator. <a href="/">← Back to home</a></p>
         <div className="login-security"><ShieldCheck size={16} aria-hidden="true" /> Authorized personnel only</div>
       </div>
-      <footer>Indosat Business <span>•</span> Sahabat Ops</footer>
+      <footer>Indosat Business <span>•</span> Tando</footer>
     </section>
   </main>;
 }

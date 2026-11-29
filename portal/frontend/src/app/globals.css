@@ -132,8 +132,8 @@ body {
 }
 
 /* Product and corporate marks */
-.sahabat-logo-frame { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--color-border-subtle); border-radius: 12px; flex-shrink: 0; }
-.sahabat-logo-frame img { position: absolute; width: 100%; height: auto; max-width: none; top: 50%; left: 0; transform: translateY(-50%); }
+.tando-logo-frame { position: relative; overflow: hidden; background: #fff; border: 1px solid var(--color-border-subtle); border-radius: 12px; flex-shrink: 0; }
+.tando-logo-frame img { position: absolute; width: 100%; height: auto; max-width: none; top: 50%; left: 0; transform: translateY(-50%); }
 .sidebar-product-logo { flex: 1; min-width: 0; height: 94px; }
 .sidebar-business-logo { display: block; width: 150px; height: auto; margin: 0 0 18px; }
 .login-product-logo { width: 100%; height: 150px; margin-bottom: 28px; }
@@ -361,3 +361,17 @@ html { scroll-behavior: smooth; }
   .site-btn:hover, .site-card:hover { transform: none; }
 }
 .login-help a { display: inline-block; margin-left: 4px; font-weight: 800; color: #242424; text-decoration: underline; }
+
+/* Tando: readable signal-focused surfaces and uncropped supplied wordmark. */
+.tando-logo-frame { padding: 12px; display: flex; align-items: center; justify-content: center; }
+.tando-logo-frame img { position: static; transform: none; width: 100%; height: auto; object-fit: contain; }
+.sidebar-product-logo { height: 86px; border: 0; }
+.login-product-logo { height: auto; min-height: 110px; border: 0; }
+.site-logo img { width: 155px; height: auto; object-fit: contain; }
+.site-footer-logo { width: 210px; height: auto; }
+.login-story { background: radial-gradient(ellipse at top left, #fff0f8, transparent 65%), linear-gradient(145deg, #fff 10%, #fff8dc 100%); }
+.login-lock { background: #fce7f3; color: #bd006e; }
+.site-hero h1 { font-size: clamp(38px, 4.6vw, 68px); }
+:focus-visible { outline: 3px solid #bd006e; outline-offset: 4px; }
+@media (max-width: 600px) { .site-logo img { width: 125px; } .login-capabilities { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
