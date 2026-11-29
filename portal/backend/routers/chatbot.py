@@ -1,10 +1,11 @@
+import html
 import os
 import json
 import re
 import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from db import query_rows, get_clickhouse_schema
+from db import ro_rows, validate_select, get_clickhouse_schema
 
 router = APIRouter()
 
@@ -93,11 +94,11 @@ def format_results(rows: list[dict], limit: int = 50) -> str:
     rows = rows[:limit]
     cols = list(rows[0].keys())
 
-    header = "".join(f"<th>{c}</th>" for c in cols)
+    header = "".join(f"<th>{html.escape(str(c))}</th>" for c in cols)
     body   = ""
     for row in rows:
         cells = "".join(
-            f"<td>{str(v)[:80] if v is not None else '—'}</td>"
+            f"<td>{html.escape(str(v)[:80]) if v is not None else '—'}</td>"
             for v in row.values()
         )
         body += f"<tr>{cells}</tr>"
@@ -154,12 +155,14 @@ async def chat(req: ChatRequest):
 
     if sql:
         try:
-            clean = sql.strip().upper()
-            if not clean.startswith("SELECT"):
-                return {"response": gemini_response, "sql": sql, "executed": False}
+            try:
+                sql = validate_select(sql)
+            except ValueError as exc:
+                return {"response": html.escape(f"{gemini_response}\n\nNot executed: {exc}"),
+                        "sql": sql, "executed": False}
 
-            # Execute SQL
-            rows  = query_rows(sql)
+            # Execute SQL read-only: ClickHouse rejects writes and DDL, with time and row limits
+            rows  = ro_rows(sql)
             table = format_results(rows)
 
             # Extract the technical explanation from the first response
@@ -190,7 +193,7 @@ async def chat(req: ChatRequest):
 
             response_html = f"""
 <div style="margin-bottom:1rem; font-size: 0.95rem; color: var(--text); font-weight: 500;">
-    {business_interpretation}
+    {html.escape(business_interpretation)}
 </div>
 
 <details>
@@ -199,9 +202,9 @@ async def chat(req: ChatRequest):
   </summary>
   <div style="background:var(--surface2); padding:0.85rem; border-radius:8px; border:1px solid var(--border); margin-top:0.4rem;">
       <div style="font-size:0.82rem; color:var(--text-2); margin-bottom:0.75rem; line-height: 1.5;">
-        <em>{tech_explanation}</em>
+        <em>{html.escape(tech_explanation)}</em>
       </div>
-      <pre style="background:#1e1e1e;color:#d4d4d4;padding:0.75rem;border-radius:6px;font-size:0.75rem;overflow-x:auto;margin:0;">{sql}</pre>
+      <pre style="background:#1e1e1e;color:#d4d4d4;padding:0.75rem;border-radius:6px;font-size:0.75rem;overflow-x:auto;margin:0;">{html.escape(sql)}</pre>
   </div>
 </details>
 
@@ -216,14 +219,14 @@ async def chat(req: ChatRequest):
 
         except Exception as e:
             error_html = f"""
-<div style="margin-bottom:0.75rem">{gemini_response}</div>
+<div style="margin-bottom:0.75rem">{html.escape(gemini_response)}</div>
 <div style="margin-top:0.75rem;padding:0.75rem;background:var(--red-bg);border-radius:6px;font-size:0.82rem;color:var(--red);border:1px solid rgba(235,0,140,0.2)">
-  <strong>Query execution failed:</strong><br>{str(e)[:200]}
+  <strong>Query execution failed:</strong><br>{html.escape(str(e)[:200])}
 </div>"""
             return {"response": error_html, "sql": sql, "executed": False, "error": str(e)}
 
-    # Pure conversation
-    return {"response": gemini_response, "sql": None, "executed": False}
+    # Pure conversation (escaped: the frontend renders responses as HTML)
+    return {"response": html.escape(gemini_response).replace("\n", "<br>"), "sql": None, "executed": False}
 
 
 

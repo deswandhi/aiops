@@ -1,3 +1,4 @@
+import re
 import clickhouse_connect
 import pandas as pd
 from typing import Any
@@ -38,6 +39,65 @@ def query_scalar(sql: str) -> Any:
     if result.result_rows:
         return result.result_rows[0][0]
     return None
+
+
+# ─────────────────────────────────────────────────────────────
+# GUARDED, PARAMETERIZED QUERIES
+# Used by the platform routers and for any SQL an LLM writes.
+# readonly=1 makes ClickHouse itself refuse writes and DDL.
+# ─────────────────────────────────────────────────────────────
+
+READONLY_SETTINGS = {
+    "readonly": 1,
+    "max_execution_time": 20,
+    "max_result_rows": 10000,
+    "result_overflow_mode": "break",
+}
+
+_FORBIDDEN = re.compile(
+    r"\b(INSERT|ALTER|DROP|TRUNCATE|CREATE|ATTACH|DETACH|RENAME|OPTIMIZE|GRANT|REVOKE|KILL|SYSTEM|SET|DELETE|UPDATE|EXCHANGE|MOVE|BACKUP|RESTORE)\b"
+    r"|\b(url|file|s3|remote|remoteSecure|mysql|postgresql|jdbc|odbc|hdfs|executable)\s*\(",
+    re.IGNORECASE,
+)
+
+
+def validate_select(sql: str) -> str:
+    """Reject anything other than a single SELECT/WITH statement."""
+    cleaned = re.sub(r"--[^\n]*|/\*[\s\S]*?\*/", " ", sql).strip().rstrip(";").strip()
+    if ";" in cleaned:
+        raise ValueError("Only a single statement is allowed")
+    if not re.match(r"^(SELECT|WITH)\b", cleaned, re.IGNORECASE):
+        raise ValueError("Only SELECT queries are allowed")
+    stripped = re.sub(r"'(?:[^'\\]|\\.)*'", "''", cleaned)
+    match = _FORBIDDEN.search(stripped)
+    if match:
+        raise ValueError(f"Keyword not allowed in read-only queries: {match.group(0).strip()}")
+    return cleaned
+
+
+_SERVER_PARAM = re.compile(r"\{[A-Za-z_]\w*:[^}]+\}")
+
+
+def _bind(sql: str, parameters: dict | None) -> dict | None:
+    # clickhouse_connect falls back to client-side `%` formatting when a query has
+    # parameters but no {name:Type} placeholder; only ever use server-side binding.
+    return parameters if parameters and _SERVER_PARAM.search(sql) else None
+
+
+def ro_rows(sql: str, parameters: dict | None = None) -> list[dict]:
+    """Run a read-only, parameterized query and return a list of dicts."""
+    result = get_client().query(sql, parameters=_bind(sql, parameters), settings=READONLY_SETTINGS)
+    columns = result.column_names
+    return [dict(zip(columns, row)) for row in result.result_rows]
+
+
+def ro_scalar(sql: str, parameters: dict | None = None) -> Any:
+    rows = get_client().query(sql, parameters=_bind(sql, parameters), settings=READONLY_SETTINGS).result_rows
+    return rows[0][0] if rows else None
+
+
+def ro_df(sql: str, parameters: dict | None = None) -> pd.DataFrame:
+    return get_client().query_df(sql, parameters=_bind(sql, parameters), settings=READONLY_SETTINGS)
 
 
 # ─────────────────────────────────────────────────────────────

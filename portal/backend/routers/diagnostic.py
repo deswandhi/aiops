@@ -4,7 +4,7 @@ import httpx
 from collections import defaultdict
 from fastapi import APIRouter, Query, HTTPException
 from pydantic import BaseModel
-from db import query_df, query_rows, get_clickhouse_schema
+from db import query_df, ro_df, query_rows, get_clickhouse_schema
 
 router = APIRouter()
 
@@ -143,8 +143,9 @@ async def correlate_telemetry(
     Returns slowest traces, error logs, and metric summary
     all aligned to the same time window.
     """
-    service_filter = f"AND ServiceName = '{service}'" if service else ""
-    log_service_filter = f"AND ResourceAttributes['service.name'] = '{service}'" if service else ""
+    service_filter = "AND ServiceName = {svc:String}" if service else ""
+    log_service_filter = "AND ResourceAttributes['service.name'] = {svc:String}" if service else ""
+    params = {"svc": service}
 
     # Slowest traces
     slow_sql = f"""
@@ -162,7 +163,7 @@ async def correlate_telemetry(
         ORDER BY Duration DESC
         LIMIT 10
     """
-    slow_df = query_df(slow_sql)
+    slow_df = ro_df(slow_sql, params)
 
     # Error traces
     error_sql = f"""
@@ -181,7 +182,7 @@ async def correlate_telemetry(
         ORDER BY Timestamp DESC
         LIMIT 10
     """
-    error_df = query_df(error_sql)
+    error_df = ro_df(error_sql, params)
 
     # Error logs
     log_sql = f"""
@@ -198,7 +199,7 @@ async def correlate_telemetry(
         ORDER BY Timestamp DESC
         LIMIT 20
     """
-    log_df = query_df(log_sql)
+    log_df = ro_df(log_sql, params)
 
     # Metric summary
     metric_sql = f"""
@@ -216,7 +217,7 @@ async def correlate_telemetry(
           )
         GROUP BY MetricName
     """
-    metric_df = query_df(metric_sql)
+    metric_df = ro_df(metric_sql, params)
 
     def df_to_list(df):
         if df.empty:
@@ -262,8 +263,9 @@ async def summarize_incident(req: SummarizeRequest):
         )
 
     # First get the correlated data
-    service_filter    = f"AND ServiceName = '{req.service}'" if req.service else ""
-    log_service_filter = f"AND ResourceAttributes['service.name'] = '{req.service}'" if req.service else ""
+    service_filter    = "AND ServiceName = {svc:String}" if req.service else ""
+    log_service_filter = "AND ResourceAttributes['service.name'] = {svc:String}" if req.service else ""
+    params = {"svc": req.service}
 
     # Collect key signals
     signals = {}
@@ -282,7 +284,7 @@ async def summarize_incident(req: SummarizeRequest):
         GROUP BY ServiceName
         ORDER BY error_rate_pct DESC
     """
-    err_df = query_df(err_sql)
+    err_df = ro_df(err_sql, params)
     signals["error_rates"] = err_df.to_dict(orient="records") if not err_df.empty else []
 
     # Slowest spans
@@ -297,7 +299,7 @@ async def summarize_incident(req: SummarizeRequest):
         ORDER BY p95_ms DESC
         LIMIT 5
     """
-    slow_df = query_df(slow_sql)
+    slow_df = ro_df(slow_sql, params)
     signals["slowest_spans"] = slow_df.to_dict(orient="records") if not slow_df.empty else []
 
     # Recent error logs
@@ -310,7 +312,7 @@ async def summarize_incident(req: SummarizeRequest):
         ORDER BY Timestamp DESC
         LIMIT 5
     """
-    log_df = query_df(log_sql)
+    log_df = ro_df(log_sql, params)
     signals["error_logs"] = log_df.to_dict(orient="records") if not log_df.empty else []
 
     # Metric anomalies
@@ -321,7 +323,7 @@ async def summarize_incident(req: SummarizeRequest):
           AND MetricName IN ('payment_failures_total', 'order_errors_total')
         GROUP BY MetricName
     """
-    metric_df = query_df(metric_sql)
+    metric_df = ro_df(metric_sql, params)
     signals["metric_totals"] = metric_df.to_dict(orient="records") if not metric_df.empty else []
 
     # Build the prompt

@@ -1,0 +1,4 @@
+# Reuse the verified VM runtime and all installed ML dependencies.
+# Only presentation metadata changes; operational code stays identical.
+FROM aiops-recovery/aiops-backend:20261116
+COPY main.py /app/main.py
