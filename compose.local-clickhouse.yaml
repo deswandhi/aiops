@@ -1,0 +1,43 @@
+# Local ClickHouse for this VM, removing the dependency on the external
+# ClickHouse at 35.219.122.85 (unreachable since 26 Nov 2026).
+#
+#   export CLICKHOUSE_PASSWORD=...   # same value as the recovered backend uses
+#   docker compose -p aiops -f compose.recovered.json -f compose.tando.yaml \
+#     -f compose.local-clickhouse.yaml up -d --no-deps --no-build --pull never \
+#     clickhouse otel-collector aiops-backend
+#
+# Roll back: run the same command without this file, then
+#   docker compose -p aiops ... stop clickhouse
+services:
+  clickhouse:
+    image: clickhouse/clickhouse-server:25.3
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_USER: admin
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?export CLICKHOUSE_PASSWORD}
+      CLICKHOUSE_DB: otel
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    volumes:
+      - clickhouse-local:/var/lib/clickhouse
+    ulimits:
+      nofile: {soft: 262144, hard: 262144}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - demo-net
+
+  otel-collector:
+    environment:
+      CLICKHOUSE_ENDPOINT: tcp://clickhouse:9000
+
+  aiops-backend:
+    environment:
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: "8123"
+
+volumes:
+  clickhouse-local:
+    name: aiops_clickhouse-local

@@ -1,0 +1,3 @@
+# Release on top of the recovered VM image; only the script changes.
+FROM aiops-recovery/load-generator:20261116
+COPY main.py /app/main.py

@@ -1,7 +1,22 @@
 # VM release overlay; preserve the recovered configuration and existing volumes.
-# docker compose -p aiops -f compose.recovered.json -f compose.tando.yaml up -d --no-deps --no-build aiops-backend aiops-frontend
+# export CLICKHOUSE_PASSWORD=...   (value used by the recovered backend)
+# docker compose -p aiops -f compose.recovered.json -f compose.tando.yaml -f compose.local-clickhouse.yaml \
+#   up -d --no-deps --no-build --pull never <services>
 services:
   aiops-frontend:
-    image: tando/frontend:20261126
+    image: tando/frontend:20261130
   aiops-backend:
-    image: tando/backend:20261126
+    image: tando/backend:20261130
+  payment-service:
+    # Realistic acquirer decline reasons; low background failure rate for the demo baseline.
+    image: tando/payment-service:20261129
+    environment:
+      PAYMENT_RANDOM_FAILURE_RATE: "0.003"
+      PAYMENT_PII_SAMPLE_RATE: "0.03"   # fictitious customer data for the masking demo
+  load-generator:
+    # Healthy baseline; start incidents on demand with scripts/demo-incident.sh.
+    image: tando/load-generator:20261129
+    environment:
+      LOAD_MODE: steady
+      # Daily incidents (WIB) outside office hours; the payment one runs at low traffic so the 99% checkout SLO holds.
+      SCHEDULED_SCENARIOS: "07:30/15/degraded,02:30/10/payment_issues"

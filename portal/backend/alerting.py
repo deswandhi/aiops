@@ -88,7 +88,7 @@ def notify(incident: dict, action: str, webhook_url: str = ""):
     if not url:
         return
     icon = {"opened": ":rotating_light:", "resolved": ":white_check_mark:",
-            "escalated": ":warning:", "acknowledged": ":eyes:"}.get(action, ":bell:")
+            "escalated": ":warning:", "acknowledged": ":eyes:", "reopened": ":repeat:"}.get(action, ":bell:")
     text = (f"{icon} [{incident['severity'].upper()}] Incident #{incident['id']} {action}: {incident['title']}"
             + (f" (service: {incident['service']})" if incident.get("service") else ""))
     payload = {"text": text, "action": action,
@@ -113,6 +113,20 @@ def _open_incident_for(fingerprint: str, conn) -> dict | None:
     return store._row(row)
 
 
+# A breach soon after auto-recovery reopens the same incident instead of opening
+# a new one, so a flapping signal stays one incident (manual resolves are final).
+REOPEN_WINDOW_SECONDS = 15 * 60
+
+
+def _recently_auto_resolved(fingerprint: str, now: float, conn) -> dict | None:
+    row = conn.execute("""SELECT i.* FROM incidents i WHERE i.fingerprint = ? AND i.status = 'resolved'
+                            AND i.resolved_at >= ?
+                            AND (SELECT e.source FROM events e WHERE e.incident_id = i.id
+                                   AND e.type = 'incident.resolved' ORDER BY e.id DESC LIMIT 1) = 'monitor'
+                          ORDER BY i.id DESC LIMIT 1""", (fingerprint, now - REOPEN_WINDOW_SECONDS)).fetchone()
+    return store._row(row)
+
+
 def apply_result(monitor: dict, value: float | None, error: str = "") -> str:
     """Record a measurement and drive the incident lifecycle. Returns the new monitor state."""
     now = time.time()
@@ -131,6 +145,18 @@ def apply_result(monitor: dict, value: float | None, error: str = "") -> str:
         member = incident is not None and monitor["id"] in incident["active_monitors"]
         shown = "no data" if value is None else f"{value:.2f}"
         if state == "alert" and not member:
+            if incident is None:
+                incident = _recently_auto_resolved(fingerprint, now, conn)
+                if incident is not None:
+                    conn.execute("""UPDATE incidents SET status = 'open', resolved_at = NULL, active_monitors = '[]',
+                                    updated_at = ? WHERE id = ?""", (now, incident["id"]))
+                    incident["active_monitors"] = []
+                    store.add_event("monitor", "incident.reopened",
+                                    f"Incident reopened: {monitor['name']} fired again within "
+                                    f"{REOPEN_WINDOW_SECONDS // 60} minutes of recovery",
+                                    severity=monitor["severity"], service=monitor["service"],
+                                    incident_id=incident["id"], monitor_id=monitor["id"], conn=conn)
+                    notifications.append((incident["id"], "reopened"))
             if incident is None:
                 cur = conn.execute("""INSERT INTO incidents (fingerprint, title, service, severity, status,
                         description, alert_count, active_monitors, opened_at, updated_at)

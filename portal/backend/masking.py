@@ -9,11 +9,13 @@ RULES = [
     {"id": "email", "label": "Email address", "severity": "medium",
      "pattern": re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")},
     {"id": "credit_card", "label": "Payment card number", "severity": "critical",
-     "pattern": re.compile(r"\b(?:\d[ -]?){13,19}\b")},
+     "pattern": re.compile(r"\b\d(?:[ -]?\d){12,18}\b")},
     {"id": "nik", "label": "Indonesian NIK (national ID)", "severity": "high",
      "pattern": re.compile(r"\b(?:nik|ktp)[\s:=#-]*\d{16}\b", re.IGNORECASE)},
     {"id": "phone", "label": "Phone number", "severity": "medium",
-     "pattern": re.compile(r"(?<![\w.])(?:\+62|62|0)8\d{7,11}\b")},
+     # Indonesian mobile numbers, with or without single space/dash separators:
+     # +6281234567890, 0812-3456-7890, +62 812 3456 7890.
+     "pattern": re.compile(r"(?<![\w.+])(?:\+62|62|0)[ -]?8(?:[ -]?\d){8,11}\b")},
     {"id": "bearer_token", "label": "Bearer / API token", "severity": "critical",
      "pattern": re.compile(r"\b(?:bearer\s+[A-Za-z0-9\-._~+/]{16,}=*|(?:api[_-]?key|token|secret|password)\s*[=:]\s*[^\s,;\"']{6,})", re.IGNORECASE)},
     {"id": "jwt", "label": "JSON Web Token", "severity": "critical",

@@ -1,0 +1,5 @@
+# Release on top of the verified VM runtime (keeps Prophet/CmdStan layers).
+# Copies all application code so the image always matches the repo.
+FROM aiops-recovery/aiops-backend:20261116
+COPY *.py /app/
+COPY routers/ /app/routers/

@@ -2,11 +2,44 @@ import asyncio
 import random
 import logging
 import httpx
+import math
 import os
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 ORDER_SERVICE_URL = os.getenv("ORDER_SERVICE_URL", "http://order-service:8000")
 INVENTORY_SERVICE_URL = os.getenv("INVENTORY_SERVICE_URL", "http://inventory-service:8001")
+# LOAD_MODE=chaos (default) cycles through every pattern, including incidents.
+# LOAD_MODE=steady keeps a healthy baseline (normal/busy/quiet only); incidents are
+# then started on demand by writing a pattern name to SCENARIO_FILE
+# (see scripts/demo-incident.sh) and stopped by deleting the file.
+LOAD_MODE = os.getenv("LOAD_MODE", "chaos")
+SCENARIO_FILE = os.getenv("SCENARIO_FILE", "/tmp/scenario")
+# Steady mode only: daily incidents as "HH:MM/minutes/pattern" in WIB (Asia/Jakarta),
+# comma-separated, so the last 48 hours always contain something for the AI pages.
+SCHEDULED_SCENARIOS = os.getenv("SCHEDULED_SCENARIOS", "")
+WIB = timezone(timedelta(hours=7))
+
+
+def traffic_factor(now: datetime | None = None) -> float:
+    """Day/night curve, 0.15–0.95, peaking 13:00 WIB; weekends x0.7 (matches demo-backfill.sh)."""
+    now = now or datetime.now(timezone.utc)
+    seconds = now.hour * 3600 + now.minute * 60 + now.second
+    factor = 0.55 + 0.4 * math.sin(2 * math.pi * seconds / 86400)
+    return factor * (0.7 if now.astimezone(WIB).weekday() >= 5 else 1.0)
+
+
+def scheduled_scenario(now: datetime | None = None) -> str | None:
+    now = (now or datetime.now(timezone.utc)).astimezone(WIB)
+    minute_of_day = now.hour * 60 + now.minute
+    for item in filter(None, (x.strip() for x in SCHEDULED_SCENARIOS.split(","))):
+        try:
+            start, minutes, name = item.split("/")
+            h, m = map(int, start.split(":"))
+            if h * 60 + m <= minute_of_day < h * 60 + m + int(minutes):
+                return name
+        except ValueError:
+            logger.warning(f"Ignoring malformed SCHEDULED_SCENARIOS entry: {item!r}")
+    return None
 
 logging.basicConfig(
     level=logging.INFO,
@@ -71,6 +104,24 @@ PATTERNS = [
         "burst_chance":        0.0,
     },
 ]
+
+PATTERN_WEIGHTS = {
+    "chaos":  [40, 20, 15, 15, 10],   # normal, busy, degraded, payment_issues, quiet
+    "steady": [60, 25, 0, 0, 15],
+}
+STEADY_FAIL_CHANCE = 0.003            # forced payment failures in steady mode
+STEADY_SLOW_CHANCE = 0.01             # slow inventory queries in steady mode (keeps latency SLOs met)
+
+
+def forced_scenario() -> dict | None:
+    """The pattern named in SCENARIO_FILE (re-read before every request), else a scheduled one."""
+    try:
+        with open(SCENARIO_FILE) as f:
+            name = f.read().strip()
+    except OSError:
+        name = scheduled_scenario() if LOAD_MODE == "steady" else None
+    return next((p for p in PATTERNS if p["name"] == name), None)
+
 
 # ─────────────────────────────────────────────────────────────
 # HOW LONG EACH PATTERN RUNS (seconds)
@@ -168,14 +219,19 @@ async def main() -> None:
 
         request_count  = 0
         pattern_index  = 0
+        active_scenario = None
 
         while True:
             # Pick a pattern — mostly random but weighted toward normal
             pattern = random.choices(
                 PATTERNS,
-                weights=[40, 20, 15, 15, 10],  # normal, busy, degraded, payment_issues, quiet
+                weights=PATTERN_WEIGHTS.get(LOAD_MODE, PATTERN_WEIGHTS["chaos"]),
                 k=1
             )[0]
+            if LOAD_MODE == "steady":
+                pattern = {**pattern,
+                           "fail_payment_chance": min(pattern["fail_payment_chance"], STEADY_FAIL_CHANCE),
+                           "slow_query_chance": min(pattern["slow_query_chance"], STEADY_SLOW_CHANCE)}
 
             duration = random.uniform(PATTERN_DURATION_MIN, PATTERN_DURATION_MAX)
             pattern_index += 1
@@ -189,11 +245,18 @@ async def main() -> None:
             end_time = asyncio.get_event_loop().time() + duration
 
             while asyncio.get_event_loop().time() < end_time:
+                scenario = forced_scenario()
+                if scenario and scenario is not active_scenario:
+                    logger.info(f"━━━ Scenario forced: '{scenario['name']}' ━━━")
+                elif active_scenario and not scenario:
+                    logger.info("━━━ Scenario cleared ━━━")
+                active_scenario = scenario
+                current = scenario or pattern
                 # Send a burst occasionally
-                if random.random() < pattern["burst_chance"]:
-                    await run_burst(client, pattern)
+                if random.random() < current["burst_chance"]:
+                    await run_burst(client, current)
                 else:
-                    await send_order(client, pattern)
+                    await send_order(client, current)
 
                 # Occasionally clear cache to make inventory take the slow path
                 if random.random() < 0.05:
@@ -202,7 +265,9 @@ async def main() -> None:
                 request_count += 1
 
                 # Random delay between requests
-                delay = random.uniform(pattern["min_delay"], pattern["max_delay"])
+                delay = random.uniform(current["min_delay"], current["max_delay"])
+                if LOAD_MODE == "steady":
+                    delay /= traffic_factor() / 0.95   # full rate at the 13:00 WIB peak
                 await asyncio.sleep(delay)
 
             logger.info(

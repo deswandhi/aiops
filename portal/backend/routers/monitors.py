@@ -1,4 +1,5 @@
 """Monitors, converged incidents, and the unified event stream."""
+import datetime as dt
 import json
 import time
 from typing import Literal
@@ -284,6 +285,13 @@ def _deterministic_summary(incident: dict, ctx: dict) -> str:
     return "\n".join(lines)
 
 
+def _wib(ts: float | None) -> str | None:
+    """Epoch seconds as a readable Asia/Jakarta time for LLM prompts (models misread raw epochs)."""
+    if ts is None:
+        return None
+    return dt.datetime.fromtimestamp(ts, dt.timezone(dt.timedelta(hours=7))).strftime("%Y-%m-%d %H:%M WIB")
+
+
 @incidents.post("/{incident_id}/rca")
 async def root_cause_analysis(incident_id: int, request: Request):
     """Evidence-based RCA, narrated by Gemini when an API key is configured."""
@@ -294,13 +302,18 @@ async def root_cause_analysis(incident_id: int, request: Request):
     engine = "rules"
     timeline = store.rows("SELECT ts, type, title, message FROM events WHERE incident_id = ? ORDER BY ts", (incident_id,))
     try:
+        facts = {k: incident[k] for k in ('title', 'service', 'severity', 'status', 'description')}
+        facts.update(opened=_wib(incident["opened_at"]), resolved=_wib(incident["resolved_at"]))
+        events = [{**e, "ts": _wib(e["ts"])} for e in timeline[-30:]]
+        evidence = {**ctx, "window": {k: _wib(v) for k, v in ctx["window"].items()}}
         summary = await call_gemini(f"""You are an SRE writing a root cause analysis for an incident.
-Incident: {json.dumps({k: incident[k] for k in ('title', 'service', 'severity', 'status', 'description')})}
-Timeline: {json.dumps(timeline[-30:], default=str)}
-Evidence from traces and logs: {json.dumps(ctx, default=str)}
+All times are Asia/Jakarta (WIB, UTC+7); quote them exactly as given.
+Incident: {json.dumps(facts)}
+Timeline: {json.dumps(events, default=str)}
+Evidence from traces and logs in the incident window: {json.dumps(evidence, default=str)}
 
 Write: 1) What happened 2) Most likely root cause, citing the evidence 3) Impact 4) Three next steps.
-Plain text, under 250 words. Say so when the evidence is inconclusive.""")
+Plain text, under 250 words. Never use placeholders such as [timestamp]. Say so when the evidence is inconclusive.""")
         engine = "gemini"
     except HTTPException:
         pass  # no key or provider error: keep the rule-based summary

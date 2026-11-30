@@ -23,6 +23,12 @@ class MaskingTests(unittest.TestCase):
         for secret in ("ana@example.com", "4111 1111 1111 1111", "3171234567890123", "abcdef123456"):
             self.assertNotIn(secret, masked)
 
+    def test_phone_numbers_with_separators(self):
+        for phone in ("+6281234567890", "+62 812-3456-7890", "0812-3456-7890", "62 813 2233 4455"):
+            self.assertNotIn(phone, mask(f"msisdn={phone} ok"), phone)
+        for text in ("order_id=2594848", "latency 0.812 s", "ts=1795925164"):
+            self.assertEqual(mask(text), text)
+
     def test_card_requires_luhn(self):
         self.assertFalse([r for r, _ in find("order 1234567890123456 placed") if r["id"] == "credit_card"])
 
@@ -102,6 +108,25 @@ class ConvergenceTests(unittest.TestCase):
         self.assertEqual(alerting.apply_result(monitor, None), "no_data")
         self.assertEqual(alerting.apply_result(monitor, None, error="boom"), "error")
         self.assertEqual(self.incidents(), [])
+
+    def test_flapping_monitor_reopens_auto_resolved_incident(self, notify):
+        monitor = make_monitor()
+        alerting.apply_result(monitor, 9)
+        alerting.apply_result(monitor, 1)
+        alerting.apply_result(monitor, 9)
+        [incident] = self.incidents()
+        self.assertEqual(incident["status"], "open")
+        self.assertIsNone(incident["resolved_at"])
+        self.assertEqual(incident["active_monitors"], [monitor["id"]])
+        self.assertEqual([c.args[1] for c in notify.call_args_list], ["opened", "resolved", "reopened"])
+
+    def test_realert_after_reopen_window_opens_new_incident(self, notify):
+        monitor = make_monitor()
+        alerting.apply_result(monitor, 9)
+        alerting.apply_result(monitor, 1)
+        store.execute("UPDATE incidents SET resolved_at = resolved_at - ?", (alerting.REOPEN_WINDOW_SECONDS + 1,))
+        alerting.apply_result(monitor, 9)
+        self.assertEqual([i["status"] for i in self.incidents()], ["resolved", "open"])
 
     def test_realert_after_manual_resolve_opens_new_incident(self, notify):
         monitor = make_monitor()

@@ -5,6 +5,14 @@ import random
 import uuid
 import time
 
+# Background gateway rejection rate (default 10%; the demo baseline uses 0.005).
+RANDOM_FAILURE_RATE = float(os.getenv("PAYMENT_RANDOM_FAILURE_RATE", "0.10"))
+# Share of charges that log a (fictitious) customer payload; 0 disables it.
+PII_SAMPLE_RATE = float(os.getenv("PAYMENT_PII_SAMPLE_RATE", "0"))
+FAKE_CUSTOMERS = [("budi.santoso", "3174012304850001", "+62 812-3456-7890"),
+                  ("siti.rahma", "3273016509900002", "+62 813-2233-4455"),
+                  ("andi.wijaya", "3578021112880003", "+62 857-1122-3344")]
+
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
@@ -148,9 +156,15 @@ async def charge(request: ChargeRequest):
     current_span = trace.get_current_span()
     current_span.set_attribute("payment.amount",       request.amount)
     current_span.set_attribute("payment.item_id",      request.item_id)
-    current_span.set_attribute("payment.fail_forced",  request.fail_payment)
+    current_span.set_attribute("payment.risk_flagged", request.fail_payment)
 
-    logger.info(f"Payment charge started — amount={request.amount} item_id={request.item_id} fail_forced={request.fail_payment}")
+    logger.info(f"Payment charge started — amount={request.amount} item_id={request.item_id} risk_flagged={request.fail_payment}")
+    if random.random() < PII_SAMPLE_RATE:
+        # Simulates a debug line that leaks customer data, for the sensitive-data scanner.
+        # All values are fictitious (example.co.id domain, standard test card number).
+        name, nik, phone = random.choice(FAKE_CUSTOMERS)
+        logger.warning(f"Gateway debug payload: customer_email={name}@example.co.id msisdn={phone} "
+                       f"nik={nik} card=4111 1111 1111 1111 auth=Bearer tk_test_{uuid.uuid4().hex[:24]}")
 
     # ── Step 1: Validate the charge ──────────────────────────
     with tracer.start_as_current_span("validate-charge") as val_span:
@@ -171,9 +185,9 @@ async def charge(request: ChargeRequest):
 
     # ── Step 2: Call simulated payment gateway ────────────────
     with tracer.start_as_current_span("payment-gateway-call") as gw_span:
-        gw_span.set_attribute("gateway.provider",     "demo-stripe")
+        gw_span.set_attribute("gateway.provider",     "primary-acquirer")
         gw_span.set_attribute("gateway.amount",       request.amount)
-        gw_span.set_attribute("gateway.fail_forced",  request.fail_payment)
+        gw_span.set_attribute("gateway.risk_flagged", request.fail_payment)
 
         # Simulate gateway network latency (50–150ms)
         await asyncio.sleep(random.uniform(0.05, 0.15))
@@ -182,10 +196,12 @@ async def charge(request: ChargeRequest):
         # fail_payment=true always fails.
         # Additionally, 10% of requests fail randomly —
         # this creates organic error rate noise in Prometheus.
-        should_fail = request.fail_payment or (random.random() < 0.10)
+        should_fail = request.fail_payment or (random.random() < RANDOM_FAILURE_RATE)
 
         if should_fail:
-            failure_reason = "forced_by_demo_flag" if request.fail_payment else "random_gateway_rejection"
+            # Reason codes read like a real acquirer so AI summaries stay realistic.
+            failure_reason = ("issuer_declined" if request.fail_payment
+                              else random.choice(["acquirer_timeout", "insufficient_funds", "issuer_declined"]))
 
             # Record the exception ON the span — this is what creates
             # the red error span with stacktrace visible in Tempo
@@ -267,7 +283,7 @@ async def health():
 async def failure_rate_info():
     """Explains the random failure behaviour — useful during a demo."""
     return {
-        "random_failure_rate": "10% of all requests fail randomly",
+        "random_failure_rate": f"{RANDOM_FAILURE_RATE:.1%} of all requests fail randomly",
         "forced_failure":      "Set fail_payment=true in POST /orders to always fail",
         "tip": (
             "Send 20+ normal orders to generate organic error rate noise. "
