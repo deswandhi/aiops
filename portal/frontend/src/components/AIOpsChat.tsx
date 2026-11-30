@@ -6,9 +6,11 @@ import { ChatMessage } from '../types/otel';
 
 interface AIOpsChatProps {
   apiBase: string;
+  /** Sent automatically once, e.g. from an AI insight's "Ask Tando Assistant". */
+  initialQuestion?: string;
 }
 
-export default function AIOpsChat({ apiBase }: AIOpsChatProps) {
+export default function AIOpsChat({ apiBase, initialQuestion }: AIOpsChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
@@ -36,6 +38,14 @@ export default function AIOpsChat({ apiBase }: AIOpsChatProps) {
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
+
+  const askedInitial = useRef(false);
+  useEffect(() => {
+    if (initialQuestion && !askedInitial.current) {
+      askedInitial.current = true;
+      handleSend(initialQuestion);
+    }
+  }, [initialQuestion]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleSend = async (textToSend?: string) => {
     const text = (textToSend || inputVal).trim();

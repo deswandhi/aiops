@@ -155,7 +155,7 @@ dc start aiops-backend</code></pre>
       <div class="card"><h4>Monitor</h4><p>Respond → Monitors → New. Choose a kind, service and threshold, then <b>Preview</b> to see the current value before saving. Set a webhook to route this monitor's incidents to a specific channel. Keep one service per monitor so convergence works.</p></div>
       <div class="card"><h4>SLO</h4><p>Respond → SLOs → New. Availability or latency, optional operation (span name), target and window (1–30 days). Keep windows ≤ 3 days while the ClickHouse TTL is 3 days.</p></div>
       <div class="card"><h4>Synthetic check</h4><p>Observe → Synthetics → New. URL (internal names work), expected status, optional body text, interval ≥ 30 s. Then create a <code>synthetic</code> monitor on it to get incidents.</p></div>
-      <div class="card"><h4>Chat</h4><p>AI Insights → AIOps Chat. Ask, e.g. “error rate per service in the last hour”. Expand the details to see the SQL that ran.</p></div>
+      <div class="card"><h4>Chat</h4><p>AI Insights → Tando Assistant. Ask, e.g. “error rate per service in the last hour”. Expand the details to see the SQL that ran.</p></div>
     </div>
 
     <h3 id="cicd">Recording deployments from CI/CD</h3>

@@ -2,6 +2,7 @@
 
 import { ArrowRight } from 'lucide-react';
 import { fmt, Navigate, useApi } from '../../lib/api';
+import InsightStrip from '../InsightStrip';
 import { Badge, ErrorBox, Panel, Spark, Stat, Table, toneOf } from '../ui';
 
 export default function Overview({ navigate }: { navigate: Navigate }) {
@@ -24,6 +25,7 @@ export default function Overview({ navigate }: { navigate: Navigate }) {
 
   return (
     <div className="space-y-6">
+      <InsightStrip navigate={navigate} />
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
         <Stat label="Active incidents" value={incidents.data ? active.length : '—'} tone={active.length ? 'critical' : 'ok'}
           sub={conv ? `${conv.alerts} alerts converged into ${conv.incidents} incidents` : undefined} />

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Info, Copy, Clock, AlertTriangle, AlertCircle, BarChart3 } from 'lucide-react';
 import { TelemetryCorrelationResponse } from '../types/otel';
 
@@ -45,6 +45,9 @@ export default function TelemetryCorrelation({ apiBase, onShowInfo }: TelemetryC
     });
   };
 
+
+  // Run on open, like an always-on analysis; the button re-runs it.
+  useEffect(() => { fetchCorrelation(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="glass-panel mb-5">
       {/* Header */}
@@ -291,15 +294,15 @@ export default function TelemetryCorrelation({ apiBase, onShowInfo }: TelemetryC
                     <thead className="bg-surface-hover/30 text-text-tertiary select-none">
                       <tr>
                         <th className="px-4 py-2 text-left uppercase tracking-wider">Metric Name</th>
-                        <th className="px-4 py-2 text-left uppercase tracking-wider">Total Sum / Count</th>
-                        <th className="px-4 py-2 text-left uppercase tracking-wider">Avg Rate Per Minute</th>
+                        <th className="px-4 py-2 text-left uppercase tracking-wider">Counter (latest)</th>
+                        <th className="px-4 py-2 text-left uppercase tracking-wider">Average in window</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border-subtle bg-surface-card text-text-secondary">
                       {data.metric_summary.map((metric, idx) => (
                         <tr key={idx} className="hover:bg-surface-hover/30 transition-colors">
                           <td className="px-4 py-2 font-mono text-text-primary text-[11.5px]">{metric.MetricName}</td>
-                          <td className="px-4 py-2 font-bold text-text-primary select-none">{Number(metric.total).toFixed(0)}</td>
+                          <td className="px-4 py-2 font-bold text-text-primary select-none">{(Number(metric.max_val ?? metric.total) || 0).toFixed(0)}</td>
                           <td className="px-4 py-2 text-text-tertiary select-none">{(Number(metric.avg_val) || 0).toFixed(2)}</td>
                         </tr>
                       ))}

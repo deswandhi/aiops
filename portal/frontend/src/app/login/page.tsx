@@ -24,6 +24,8 @@ import Events from '../../components/pages/Events';
 import Slos from '../../components/pages/Slos';
 import Security from '../../components/pages/Security';
 import Usage from '../../components/pages/Usage';
+import Insights from '../../components/pages/Insights';
+import InsightStrip from '../../components/InsightStrip';
 import InfoOverlay from '../../components/InfoOverlay';
 import { useHealthCheck } from '../../hooks/useHealthCheck';
 import { PredictiveSummary } from '../../types/otel';
@@ -77,6 +79,7 @@ function Dashboard() {
       case 'predictive':
         return (
           <div className="space-y-6">
+            <InsightStrip navigate={navigate} />
             {/* Summary Cards */}
             <div className="flex items-center justify-between"><div><h2 className="text-base font-extrabold text-text-primary">System at a glance</h2><p className="text-xs text-text-tertiary mt-0.5">Latest capacity and transaction signals</p></div><span className="text-[11px] font-bold text-text-tertiary uppercase tracking-wider">Live metrics</span></div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -160,6 +163,7 @@ function Dashboard() {
       case 'diagnostic':
         return (
           <div className="space-y-6">
+            <InsightStrip navigate={navigate} />
             {/* Dependency Graph Component */}
             <DependencyGraph 
               apiBase={apiBase} 
@@ -203,11 +207,12 @@ function Dashboard() {
                 Translate natural language statements into high-efficiency ClickHouse SQL commands. Query spans, system resources, and metrics directly without writing raw database queries.
               </p>
               
-              <AIOpsChat apiBase={apiBase} />
+              <AIOpsChat key={pageParams.q ?? ''} apiBase={apiBase} initialQuestion={pageParams.q} />
             </div>
           </div>
         );
 
+      case 'insights': return <Insights key={JSON.stringify(pageParams)} navigate={navigate} params={pageParams} />;
       case 'overview': return <Overview navigate={navigate} />;
       case 'apm': return <Services key={pageParams.service ?? ''} navigate={navigate} params={pageParams} />;
       case 'traces': return <Traces key={JSON.stringify(pageParams)} navigate={navigate} params={pageParams} />;
@@ -245,9 +250,10 @@ function Dashboard() {
       case 'slos': return 'Service Level Objectives';
       case 'security': return 'Security & Compliance';
       case 'usage': return 'Data Usage & Retention';
-      case 'predictive': return 'Predictive Capacity Analytics';
-      case 'detective': return 'Detective Anomaly Finder';
-      case 'diagnostic': return 'Diagnostic Root-Cause Agent';
+      case 'insights': return 'AI Insights';
+      case 'predictive': return 'Capacity Forecasts';
+      case 'detective': return 'Anomaly Explorer';
+      case 'diagnostic': return 'Root Cause Analysis';
       case 'chatbot': return 'Tando Assistant';
       case 'incidents': return pageParams.id ? `Incident #${pageParams.id}` : 'Incidents';
       default: return 'Tando Dashboard';
@@ -255,10 +261,11 @@ function Dashboard() {
   };
 
   const pageDescriptions: Record<string, string> = {
-    predictive: 'Stay ahead of capacity pressure with live signals and forward-looking forecasts.',
-    detective: 'Find unusual behavior across metrics, logs, and traces.',
-    diagnostic: 'Connect the signals behind an incident and identify likely causes.',
-    chatbot: 'Explore your telemetry using natural language.',
+    insights: 'Anomalies detected automatically across every service, log stream and host — correlated into stories with a probable origin, impact and AI analysis.',
+    predictive: 'Forward-looking capacity forecasts (Prophet) for memory, CPU and transaction volume, refreshed on open.',
+    detective: 'Deep-dive ML detectors: multivariate metric anomalies, log pattern clustering, and trace shape deviations.',
+    diagnostic: 'Service dependency map, cross-telemetry correlation and an AI incident summary to pinpoint the origin.',
+    chatbot: 'Ask questions about your telemetry in natural language; answers are computed live from ClickHouse.',
     incidents: 'Converged alerts and declared incidents, from first signal to resolution.',
     overview: 'Service health, active incidents, objectives, and recent changes at a glance.',
     apm: 'Request rate, errors, and latency for every instrumented service.',

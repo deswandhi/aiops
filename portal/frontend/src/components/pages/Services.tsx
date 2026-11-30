@@ -1,5 +1,6 @@
 'use client';
 
+import InsightStrip from '../InsightStrip';
 import { useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { fmt, Navigate, useApi } from '../../lib/api';
@@ -43,6 +44,7 @@ function ServiceDetail({ service, minutes, range, navigate }: { service: string;
   const tl = data?.timeline ?? [];
   return (
     <div className="space-y-6">
+      <InsightStrip navigate={navigate} service={service} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button onClick={() => navigate('apm')}><ArrowLeft className="w-3.5 h-3.5" /> All services</Button>
         <div className="flex items-center gap-2">

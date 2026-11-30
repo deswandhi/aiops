@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Bar, getElementAtEvent } from 'react-chartjs-2';
 import { Info, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import {
@@ -130,6 +130,9 @@ export default function AnomalyDetector({ apiBase, onShowInfo }: AnomalyDetector
 
   const topAnomalies = data ? data.timeline.filter(t => t.is_anomaly).slice(0, 10) : [];
 
+
+  // Run on open, like an always-on analysis; the button re-runs it.
+  useEffect(() => { fetchAnomalies(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="glass-panel mb-5">
       {/* Header */}

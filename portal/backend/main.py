@@ -11,10 +11,12 @@ from fastapi import HTTPException
 from dotenv import load_dotenv
 
 import alerting
+import insights
 import store
 from config import get_settings
 from routers import health, predictive, detective, diagnostic, chatbot
 from routers import apm, explorer, infra, monitors, slos, synthetics, security, usage
+from routers import insights as insights_router
 
 load_dotenv()
 log = logging.getLogger("aiops")
@@ -27,6 +29,11 @@ async def evaluator_loop():
             await run_in_threadpool(alerting.tick)
         except Exception:
             log.exception("evaluator tick failed")
+        try:
+            # Always-on AI Insights: re-learn baselines and detect anomalies across all telemetry.
+            await run_in_threadpool(insights.maybe_scan, 110)
+        except Exception:
+            log.exception("insights scan failed")
         await asyncio.sleep(interval)
 
 
@@ -69,12 +76,13 @@ def _audit(request: Request, username: str, role: str, status: int):
 async def protect_api(request: Request, call_next):
     path = request.url.path
     username, role = "-", "-"
+    viewer_post = path in VIEWER_POSTS or (path.startswith("/api/insights/") and path.endswith("/explain"))
     if path.startswith("/api/") and path not in PUBLIC:
         try:
             username, role = session_info(request)
             if request.method not in SAFE_METHODS:
                 check_origin(request)
-                if role != "admin" and path not in VIEWER_POSTS:
+                if role != "admin" and not viewer_post:
                     raise HTTPException(403, "Your role is read-only")
         except HTTPException as exc:
             if exc.status_code == 403:
@@ -94,6 +102,7 @@ app.include_router(predictive.router,  prefix="/api/predictive",  tags=["Predict
 app.include_router(detective.router,   prefix="/api/detective",   tags=["Detective"])
 app.include_router(diagnostic.router,  prefix="/api/diagnostic",  tags=["Diagnostic"])
 app.include_router(chatbot.router,     prefix="/api/chatbot",     tags=["Chatbot"])
+app.include_router(insights_router.router, prefix="/api/insights", tags=["AI Insights"])
 app.include_router(apm.router,         prefix="/api/apm",         tags=["APM"])
 app.include_router(explorer.router,    prefix="/api/explorer",    tags=["Explorer"])
 app.include_router(infra.router,       prefix="/api/infra",       tags=["Infrastructure"])

@@ -12,7 +12,8 @@ router = APIRouter()
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
 
 
-async def call_gemini(prompt: str, history: list[dict] = None, system: str = "") -> str:
+async def call_gemini(prompt: str, history: list[dict] = None, system: str = "",
+                      max_tokens: int = 4096, thinking_budget: int | None = 1024) -> str:
     """Call Gemini API passing a structured payload with system configuration and conversational history."""
     api_key = os.getenv("GEMINI_API_KEY", "")
     if not api_key:
@@ -49,7 +50,9 @@ async def call_gemini(prompt: str, history: list[dict] = None, system: str = "")
                 "contents": contents,
                 "generationConfig": {
                     "temperature": 0.1,
-                    "maxOutputTokens": 1500,
+                    "maxOutputTokens": max_tokens,
+                    # Thinking tokens count against maxOutputTokens on 2.5 models; 0 disables thinking.
+                    **({"thinkingConfig": {"thinkingBudget": thinking_budget}} if thinking_budget is not None else {}),
                 }
             }
         )
@@ -63,7 +66,8 @@ async def call_gemini(prompt: str, history: list[dict] = None, system: str = "")
         )
 
     result = response.json()
-    return result["candidates"][0]["content"]["parts"][0]["text"]
+    parts = result["candidates"][0].get("content", {}).get("parts", [])
+    return "".join(p.get("text", "") for p in parts)
 
 
 def extract_sql(text: str) -> str | None:

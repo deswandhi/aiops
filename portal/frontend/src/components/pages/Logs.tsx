@@ -1,5 +1,6 @@
 'use client';
 
+import InsightStrip from '../InsightStrip';
 import { FormEvent, useState } from 'react';
 import { Search, ShieldCheck } from 'lucide-react';
 import { fmt, Navigate, useApi } from '../../lib/api';
@@ -22,6 +23,7 @@ export default function Logs({ navigate, params }: { navigate: Navigate; params:
   const h = data?.histogram ?? [];
   return (
     <div className="space-y-6">
+      <InsightStrip navigate={navigate} service={service} />
       <Panel title="Log explorer" subtitle={traceId ? `Logs correlated with trace ${traceId}` : 'Full-text search across all services'}
         actions={<>
           {data?.masked && <span className="inline-flex items-center gap-1 text-[11px] font-bold text-indosat-teal"><ShieldCheck className="w-3.5 h-3.5" /> Sensitive data masked</span>}

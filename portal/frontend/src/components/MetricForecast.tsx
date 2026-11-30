@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Line } from 'react-chartjs-2';
 import { Info } from 'lucide-react';
 import {
@@ -180,6 +180,9 @@ export default function MetricForecast({
     }
   };
 
+
+  // Run on open, like an always-on analysis; the button re-runs it.
+  useEffect(() => { fetchForecast(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="glass-panel mb-5">
       {/* Header */}

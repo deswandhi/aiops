@@ -138,7 +138,8 @@ export interface ErrorLog {
 
 export interface MetricSummary {
   MetricName: string;
-  total: number;
+  total?: number;
+  max_val?: number;
   avg_val: number;
 }
 

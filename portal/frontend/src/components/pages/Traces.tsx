@@ -3,11 +3,17 @@
 import { FormEvent, Fragment, useMemo, useState } from 'react';
 import { ArrowLeft, Search } from 'lucide-react';
 import { fmt, Navigate, useApi } from '../../lib/api';
+import InsightStrip from '../InsightStrip';
 import { Badge, Button, ErrorBox, Loading, Panel, RANGES, SERIES, Select, Table, inputClass } from '../ui';
 
 export default function Traces({ navigate, params }: { navigate: Navigate; params: Record<string, string> }) {
   if (params.trace) return <TraceView traceId={params.trace} navigate={navigate} />;
-  return <TraceSearch navigate={navigate} params={params} />;
+  return (
+    <div className="space-y-6">
+      <InsightStrip navigate={navigate} service={params.service ?? ''} />
+      <TraceSearch navigate={navigate} params={params} />
+    </div>
+  );
 }
 
 function TraceSearch({ navigate, params }: { navigate: Navigate; params: Record<string, string> }) {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Info, Logs, FileText, Sparkles, AlertOctagon } from 'lucide-react';
 import { LogPatternResponse } from '../types/otel';
 
@@ -43,6 +43,9 @@ export default function LogPatterns({ apiBase, onShowInfo }: LogPatternsProps) {
     }
   };
 
+
+  // Run on open, like an always-on analysis; the button re-runs it.
+  useEffect(() => { fetchPatterns(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="glass-panel mb-5">
       {/* Header */}

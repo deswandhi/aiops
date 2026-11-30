@@ -82,6 +82,9 @@ export default function DependencyGraph({ apiBase, onShowInfo }: DependencyGraph
     return '#24BCAD';
   };
 
+
+  // Run on open, like an always-on analysis; the button re-runs it.
+  useEffect(() => { fetchGraph(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="glass-panel mb-5">
       {/* Header */}

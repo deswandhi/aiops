@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Info, Cpu, Network, CheckCircle2, Copy } from 'lucide-react';
 import { TraceShapeResponse } from '../types/otel';
 
@@ -43,6 +43,9 @@ export default function TraceShapes({ apiBase, onShowInfo }: TraceShapesProps) {
     });
   };
 
+
+  // Run on open, like an always-on analysis; the button re-runs it.
+  useEffect(() => { fetchTraceShapes(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="glass-panel mb-5">
       {/* Header */}
